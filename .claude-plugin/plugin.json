@@ -7,8 +7,8 @@
     "name": "mistraparutenaste",
     "url": "https://github.com/mistraparutenaste"
   },
-  "homepage": "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter",
-  "repository": "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter",
+  "homepage": "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter",
+  "repository": "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter",
   "license": "MIT",
   "keywords": ["vrchat", "unity", "avatar", "modular-avatar", "vrcfury"],
   "skills": "./claude/skills"

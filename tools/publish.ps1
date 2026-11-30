@@ -17,6 +17,7 @@ param(
     [switch]$DryRun,
     [string]$Owner,
     [string]$PackageName = 'dsh-vrc-unity-supporter',
+    [string]$RepoName = 'vrc-avatar-ai-supporter',
     [string]$Token,
     [string]$Otp
 )
@@ -111,11 +112,11 @@ $remote = Invoke-Native 'git remote get-url origin'
 if ($remote.Code -eq 0 -and $remote.Output) {
     Write-Host "   既存の remote: $($remote.Output)"
 } elseif ($DryRun) {
-    Write-Host "   [dry-run] gh repo create $PackageName --public --source=. --remote=origin --push"
+    Write-Host "   [dry-run] gh repo create $RepoName --public --source=. --remote=origin --push"
 } else {
-    $create = Invoke-Native "gh repo create $PackageName --public --source=. --remote=origin --push"
+    $create = Invoke-Native "gh repo create $RepoName --public --source=. --remote=origin --push"
     Write-Host $create.Output
-    if ($create.Code -ne 0) { Stop-WithHelp 'リポジトリ作成に失敗しました' "gh repo create $PackageName --public --source=. --remote=origin --push" }
+    if ($create.Code -ne 0) { Stop-WithHelp 'リポジトリ作成に失敗しました' "gh repo create $RepoName --public --source=. --remote=origin --push" }
 }
 
 Step 'push + tag'
@@ -133,5 +134,5 @@ if ($DryRun) {
 }
 
 Write-Host ''
-Write-Host "完了: https://github.com/$Owner/$PackageName" -ForegroundColor Green
+Write-Host "完了: https://github.com/$Owner/$RepoName" -ForegroundColor Green
 Write-Host "npm : https://www.npmjs.com/package/$PackageName" -ForegroundColor Green

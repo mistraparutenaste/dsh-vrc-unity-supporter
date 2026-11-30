@@ -22,19 +22,19 @@ Windows の PC で、導入から最初の確認までを次の順に手伝っ�
 2. 今使っているアプリが DeepSeek Harness、Claude Code、Codex、Antigravity のどれかを確認し、プラグインを入れてください。
    - Claude Code の場合（デスクトップアプリを含む）:
      次の 2 つを PowerShell で実行してよいか私に聞いてから、実行してください。
-       claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
        claude plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
      claude コマンドが見つからないときは、https://code.claude.com/docs/en/setup の
      Windows 向けの手順を示し、私が入れるのを待ってください。
    - Codex の場合:
      次を PowerShell で実行してよいか私に聞いてから、実行してください。
-       codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
      そのあと、Codex のアプリの Plugins で「VRChat Avatar (Unity)」を入れる操作を私に案内してください。
      codex コマンドが見つからないときは、https://developers.openai.com/codex/ の手順を示し、
      私が入れるのを待ってください。
    - Antigravity の場合:
      次を PowerShell で実行してよいか私に聞いてから、実行してください。
-       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+       git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
      そのあと、Plugins で「VRChat Avatar (Unity)」が有効になっていることを確認するよう案内してください。
    - DeepSeek Harness の場合:
      Plugins → Add plugin に「dsh-vrc-unity-supporter」を入れる操作を私に案内してください。
@@ -44,7 +44,7 @@ Windows の PC で、導入から最初の確認までを次の順に手伝っ�
 
 ここまでの間、Unity プロジェクトのファイルは変更しないでください。
 
-GithubリポジトリURL：https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/tree/master
+GithubリポジトリURL：https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/tree/master
 ```
 
 プラグインは入れたあとに始めた新しいセッションから使えます。
@@ -81,7 +81,7 @@ Claude Code は**Claude デスクトップアプリの Code タブ** とター�
 1. PowerShell を開き、次の 2 つを順に実行します。
 
    ```powershell
-   claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    ```powershell
@@ -97,7 +97,7 @@ Claude Code は**Claude デスクトップアプリの Code タブ** とター�
 Unity プロジェクトのフォルダで Claude Code を開き、次を順に実行します。
 
 ```text
-/plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+/plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
 /plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
 ```
 
@@ -108,7 +108,7 @@ Unity プロジェクトのフォルダで Claude Code を開き、次を順に�
 1. PowerShell を開き、次を実行してマーケットプレイスを追加します。
 
    ```powershell
-   codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    「codex が見つからない」と表示されたら、[Codex のドキュメント](https://developers.openai.com/codex/) の手順で `codex` コマンドを入れてから、もう一度実行します。
@@ -122,7 +122,7 @@ Codex では、スキルのコマンドがサンドボックスの中で動き�
 1. PowerShell を開き、Antigravity のプラグインフォルダへリポジトリをクローンします。
 
    ```powershell
-   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
    ```
 
    特定の Unity プロジェクトだけで使いたい場合は、そのプロジェクト直下の `.agents\plugins\dsh-vrc-unity-supporter` に置いても読み込まれます。
@@ -421,7 +421,7 @@ Quest でも使えるようにして。前髪としっぽの揺れは残した�
 - **体型の調整を戻せない**。0.10.0 より前に適用した体型の調整には、戻すための記録がありません。Git の復元地点からシーンを戻してください。
 - **Git の名前やメールアドレスを求められた**。チャットで「このプロジェクトで Git の名前とメールアドレスを設定する方法を教えて」と聞いてください。
 - **インストーラーが途中で止まる**。DSH をタスクトレイからも終了し、画面に表示されたエラーを確認してください。 [インストーラーのトラブル対処](installer/README.md#うまくいかないとき)
-- **プラグインが 0.2.0 のまま**。最新版に更新してください。0.2.0 では Editor スクリプトの初期配置を手動で行う必要があります。 [0.2.0 のセットアップ手順](https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
+- **プラグインが 0.2.0 のまま**。最新版に更新してください。0.2.0 では Editor スクリプトの初期配置を手動で行う必要があります。 [0.2.0 のセットアップ手順](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
 
 <details>
 <summary>メンテナー向けのテストと公開手順</summary>

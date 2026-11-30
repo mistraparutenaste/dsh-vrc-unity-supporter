@@ -84,10 +84,10 @@ README.md の「AI エージェントに任せる（おすすめ）」の文章�
   そのあと、Antigravity の Plugins（Customizations）で
   「VRChat Avatar (Unity)」が有効になっていることを確認し、新しい会話を始めます。
 
-  ※ Antigravity 版は、モデル Hydrogendefault で動作を確認しています。
+  ※ Antigravity 版は、モデル Hydrogen・エフォート「default」で動作を確認しています。
 
 自動で新しい版を受け取りたい場合は、<フォルダ> の代わりに
-  mistraparutenaste/dsh-vrc-unity-supporter
+  mistraparutenaste/vrc-avatar-ai-supporter
 を指定すると、GitHub から入れられます。
 
 
@@ -143,7 +143,7 @@ Modular Avatar 1.18.7、Avatar Optimizer 1.9.23）で確認したこと:
   ・性能ランクの試算
   ・Codex 版（モデル sol6.1、エフォート「中」）での動作
   いずれも、Unity での適用と SDK の前処理（ビルド）までを確認しています。
-  このほか、Antigravity 版（モデル Hydrogendefault）での動作を確認しています。
+  このほか、Antigravity 版（モデル Hydrogen、エフォート「default」）での動作を確認しています。
 
 まだ確認していないこと:
 
@@ -168,7 +168,7 @@ Modular Avatar 1.18.7、Avatar Optimizer 1.9.23）で確認したこと:
   README.md の「困ったとき」を見てください。
   不具合の報告は、次のどちらかにお願いします。
     ・GitHub の Issues
-      https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/issues
+      https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/issues
     ・BOOTH のメッセージ
   返信や修正の時期は約束できません。
 

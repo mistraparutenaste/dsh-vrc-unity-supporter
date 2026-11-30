@@ -24,19 +24,19 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
 2. 确认我正在使用的应用是 DeepSeek Harness、Claude Code、Codex 还是 Antigravity，然后安装插件。
    - 如果是 Claude Code（包括桌面应用）：
      在 PowerShell 中运行下面两条命令之前先问我，然后再运行。
-       claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
        claude plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
      如果找不到 claude 命令，请告诉我 https://code.claude.com/docs/en/setup 中
      面向 Windows 的步骤，并等待我安装。
    - 如果是 Codex：
      在 PowerShell 中运行下面的命令之前先问我，然后再运行。
-       codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
      之后，请引导我在 Codex 应用的 Plugins 中安装「VRChat Avatar (Unity)」。
      如果找不到 codex 命令，请告诉我 https://developers.openai.com/codex/ 中的步骤，
      并等待我安装。
    - 如果是 Antigravity：
      在 PowerShell 中运行下面的命令之前先问我，然后再运行。
-       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+       git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
      之后，请引导我在 Plugins 中确认「VRChat Avatar (Unity)」已启用。
    - 如果是 DeepSeek Harness：
      请引导我在 Plugins → Add plugin 中添加「dsh-vrc-unity-supporter」。
@@ -46,7 +46,7 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
 
 在此之前，请不要修改 Unity 项目中的任何文件。
 
-GitHub 仓库地址：https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/tree/master
+GitHub 仓库地址：https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/tree/master
 ```
 
 插件安装后，在新开始的会话中才能使用。
@@ -83,7 +83,7 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 1. 打开 PowerShell，依次运行下面两条命令。
 
    ```powershell
-   claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    ```powershell
@@ -99,7 +99,7 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 在 Unity 项目文件夹中打开 Claude Code，依次运行：
 
 ```text
-/plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+/plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
 /plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
 ```
 
@@ -110,7 +110,7 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 1. 打开 PowerShell，运行下面的命令添加插件市场。
 
    ```powershell
-   codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    如果显示找不到 `codex`，请按照 [Codex 文档](https://developers.openai.com/codex/) 中的步骤安装 `codex` 命令，然后再运行一次。
@@ -124,7 +124,7 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 1. 打开 PowerShell，将仓库克隆到 Antigravity 的插件目录。
 
    ```powershell
-   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
    ```
 
    如果只想在单个 Unity 项目中使用，也可以放到该项目目录内的 `.agents\plugins\dsh-vrc-unity-supporter`。
@@ -403,8 +403,8 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 | 项目 | DSH | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- | --- |
 | 应用 | DeepSeek Harness Desktop（Windows） | Claude 桌面应用 | Codex 应用 | Antigravity |
-| 模型 | DeepSeek V4.1 Flash（显示为 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 | Hydrogendefault |
-| 努力程度（推理强度） | `MAX` | 中等或以上 | 中等 | — |
+| 模型 | DeepSeek V4.1 Flash（显示为 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 | Hydrogen |
+| 努力程度（推理强度） | `MAX` | 中等或以上 | 中等 | default |
 
 其他组合尚未测试。
 
@@ -423,7 +423,7 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 - **无法撤销体型调整。** 0.10.0 之前应用的体型调整没有用于撤销的记录。请从 Git 还原点恢复场景。
 - **要求输入 Git 的名字和邮箱。** 请在聊天中问「怎样为这个项目设置 Git 的名字和邮箱？」
 - **安装程序中途停止。** 请也从任务栏通知区域退出 DSH，并查看屏幕上显示的错误。[安装程序的故障排除（日语）](installer/README.md#うまくいかないとき)
-- **插件仍是 0.2.0。** 请更新到最新版本。0.2.0 需要手动放置 Editor 脚本。[0.2.0 的设置步骤（日语）](https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
+- **插件仍是 0.2.0。** 请更新到最新版本。0.2.0 需要手动放置 Editor 脚本。[0.2.0 的设置步骤（日语）](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
 
 <details>
 <summary>面向维护者的测试和发布步骤</summary>

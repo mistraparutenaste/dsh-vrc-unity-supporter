@@ -79,7 +79,7 @@ ZIP の中の `00_README_JA.txt` を見てください。AI エージェント�
 - MIT ライセンスです。無保証で、使用によって生じた損害について作者は責任を負いません。
 - VRChat Inc.、Unity Technologies、各パッケージの作者とは関係ありません。
 
-ソースコードと最新版: https://github.com/mistraparutenaste/dsh-vrc-unity-supporter
+ソースコードと最新版: https://github.com/mistraparutenaste/vrc-avatar-ai-supporter
 
 ---
 
@@ -146,7 +146,7 @@ This plugin is a tool for AI agents, and it was developed with help from AI. It 
 - MIT License. It comes with no warranty, and the author is not responsible for any damage caused by using it.
 - Not affiliated with VRChat Inc., Unity Technologies, or the authors of any package.
 
-Source code and latest version: https://github.com/mistraparutenaste/dsh-vrc-unity-supporter
+Source code and latest version: https://github.com/mistraparutenaste/vrc-avatar-ai-supporter
 
 ---
 
@@ -213,7 +213,7 @@ Source code and latest version: https://github.com/mistraparutenaste/dsh-vrc-uni
 - 采用 MIT 许可证。不提供任何担保，作者对使用本插件造成的任何损失不承担责任。
 - 与 VRChat Inc.、Unity Technologies 以及各个包的作者无关。
 
-源代码和最新版本：https://github.com/mistraparutenaste/dsh-vrc-unity-supporter
+源代码和最新版本：https://github.com/mistraparutenaste/vrc-avatar-ai-supporter
 
 ---
 
@@ -280,4 +280,4 @@ ZIP 안의 `00_README_JA.txt`(일본어)를 참고해 주세요. README의 설�
 - MIT 라이선스입니다. 보증하지 않으며, 사용으로 인해 생긴 손해에 대해 작자는 책임지지 않습니다.
 - VRChat Inc., Unity Technologies, 각 패키지의 작자와는 관계가 없습니다.
 
-소스 코드와 최신 버전: https://github.com/mistraparutenaste/dsh-vrc-unity-supporter
+소스 코드와 최신 버전: https://github.com/mistraparutenaste/vrc-avatar-ai-supporter

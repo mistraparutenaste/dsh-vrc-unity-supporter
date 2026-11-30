@@ -24,19 +24,19 @@ Go one step at a time, and wait whenever I need to do something myself.
 2. Find out whether the app I am using is DeepSeek Harness, Claude Code, Codex or Antigravity, and install the plugin.
    - For Claude Code (including the desktop app):
      Ask me before running these two commands in PowerShell, then run them.
-       claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
        claude plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
      If the claude command is not found, show me the Windows steps at
      https://code.claude.com/docs/en/setup and wait for me to install it.
    - For Codex:
      Ask me before running this command in PowerShell, then run it.
-       codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
      Then guide me through installing "VRChat Avatar (Unity)" from Plugins in the Codex app.
      If the codex command is not found, show me the steps at https://developers.openai.com/codex/
      and wait for me to install it.
    - For Antigravity:
      Ask me before running this command in PowerShell, then run it.
-       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+       git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
      Then guide me through confirming that "VRChat Avatar (Unity)" is enabled in Plugins.
    - For DeepSeek Harness:
      Guide me through adding "dsh-vrc-unity-supporter" in Plugins → Add plugin.
@@ -46,7 +46,7 @@ Go one step at a time, and wait whenever I need to do something myself.
 
 Do not change any files in the Unity project until then.
 
-GitHub repository URL: https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/tree/master
+GitHub repository URL: https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/tree/master
 ```
 
 The plugin works in new sessions started after you install it.
@@ -83,7 +83,7 @@ Claude Code works both in the **Code tab of the Claude desktop app** and in the 
 1. Open PowerShell and run these two commands in order.
 
    ```powershell
-   claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    ```powershell
@@ -99,7 +99,7 @@ Claude Code works both in the **Code tab of the Claude desktop app** and in the 
 Open Claude Code in your Unity project folder and run these in order.
 
 ```text
-/plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+/plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
 /plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
 ```
 
@@ -110,7 +110,7 @@ After installing, run `/reload-plugins` or start a new session.
 1. Open PowerShell and run this to add the marketplace.
 
    ```powershell
-   codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    If it says `codex` is not found, install the `codex` command with the steps in the [Codex documentation](https://developers.openai.com/codex/), then run it again.
@@ -124,7 +124,7 @@ In Codex, the skills' commands run inside a sandbox. When it runs Unity or Blend
 1. Open PowerShell and clone the repository into Antigravity's plugins directory.
 
    ```powershell
-   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
    ```
 
    To scope the plugin to a single Unity project instead, place it at `.agents\plugins\dsh-vrc-unity-supporter` inside that project.
@@ -403,8 +403,8 @@ For other changes, put the scene back from the Git restore point. Ask in the cha
 | Item | DSH | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- | --- |
 | App | DeepSeek Harness Desktop (Windows) | Claude desktop app | Codex app | Antigravity |
-| Model | DeepSeek V4.1 Flash (shown as `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogendefault |
-| Effort (reasoning strength) | `MAX` | Medium or higher | Medium | — |
+| Model | DeepSeek V4.1 Flash (shown as `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogen |
+| Effort (reasoning strength) | `MAX` | Medium or higher | Medium | default |
 
 Other combinations have not been tested.
 
@@ -423,7 +423,7 @@ Other combinations have not been tested.
 - **A body adjustment cannot be undone.** Body adjustments applied before 0.10.0 have no record for undoing. Put the scene back from the Git restore point.
 - **It asks for a Git name and email address.** Ask in the chat "How do I set the Git name and email address for this project?"
 - **The installer stops partway.** Quit DSH from the system tray as well, and check the error shown on screen. [Installer troubleshooting (Japanese)](installer/README.md#うまくいかないとき)
-- **The plugin is still 0.2.0.** Update to the latest version. In 0.2.0, the Editor scripts must be placed by hand. [0.2.0 setup (Japanese)](https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
+- **The plugin is still 0.2.0.** Update to the latest version. In 0.2.0, the Editor scripts must be placed by hand. [0.2.0 setup (Japanese)](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
 
 <details>
 <summary>Tests and publishing, for maintainers</summary>

@@ -6,8 +6,8 @@
     "name": "mistraparutenaste",
     "url": "https://github.com/mistraparutenaste"
   },
-  "homepage": "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter",
-  "repository": "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter",
+  "homepage": "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter",
+  "repository": "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter",
   "license": "MIT",
   "keywords": ["vrchat", "unity", "avatar", "modular-avatar", "vrcfury"],
   "skills": ["./skills/", "./codex/skills/"],
@@ -17,7 +17,7 @@
     "longDescription": "既存の Unity 2022.3.22f1 の VRChat プロジェクトで、衣装・髪・色違い・体型・トグル・メニュー・性能の改変を手伝います。Unity を開かずにプロジェクトを読み、Editor スクリプトをバッチモードで実行して適用し、結果を確認します。アップロードはしません。",
     "developerName": "mistraparutenaste",
     "category": "Coding",
-    "websiteURL": "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter",
+    "websiteURL": "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter",
     "defaultPrompt": ["このプロジェクトのアバター構成を調べて"]
   }
 }

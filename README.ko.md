@@ -24,19 +24,19 @@ Windows PC에서 설치부터 첫 확인까지 다음 순서로 도와주세요.
 2. 지금 쓰고 있는 앱이 DeepSeek Harness, Claude Code, Codex, Antigravity 중 무엇인지 확인하고 플러그인을 설치해 주세요.
    - Claude Code인 경우(데스크톱 앱 포함):
      다음 두 명령을 PowerShell에서 실행해도 되는지 나에게 물어본 뒤 실행해 주세요.
-       claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
        claude plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
      claude 명령을 찾을 수 없으면 https://code.claude.com/docs/en/setup 의
      Windows용 순서를 알려 주고, 내가 설치할 때까지 기다려 주세요.
    - Codex인 경우:
      다음 명령을 PowerShell에서 실행해도 되는지 나에게 물어본 뒤 실행해 주세요.
-       codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+       codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
      그다음 Codex 앱의 Plugins에서 「VRChat Avatar (Unity)」를 설치하는 방법을 안내해 주세요.
      codex 명령을 찾을 수 없으면 https://developers.openai.com/codex/ 의 순서를 알려 주고,
      내가 설치할 때까지 기다려 주세요.
    - Antigravity인 경우:
      다음 명령을 PowerShell에서 실행해도 되는지 나에게 물어본 뒤 실행해 주세요.
-       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+       git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
      그다음 Plugins에서 「VRChat Avatar (Unity)」가 활성화되어 있는지 확인하는 방법을 안내해 주세요.
    - DeepSeek Harness인 경우:
      Plugins → Add plugin에 「dsh-vrc-unity-supporter」를 추가하는 방법을 안내해 주세요.
@@ -46,7 +46,7 @@ Windows PC에서 설치부터 첫 확인까지 다음 순서로 도와주세요.
 
 그때까지 Unity 프로젝트의 파일은 변경하지 마세요.
 
-GitHub 저장소 URL: https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/tree/master
+GitHub 저장소 URL: https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/tree/master
 ```
 
 플러그인은 설치한 뒤에 시작한 새 세션에서 사용할 수 있습니다.
@@ -83,7 +83,7 @@ Claude Code는 **Claude 데스크톱 앱의 Code 탭**과 터미널 버전 모�
 1. PowerShell을 열고 다음 두 명령을 순서대로 실행합니다.
 
    ```powershell
-   claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   claude plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    ```powershell
@@ -99,7 +99,7 @@ Claude Code는 **Claude 데스크톱 앱의 Code 탭**과 터미널 버전 모�
 Unity 프로젝트 폴더에서 Claude Code를 열고 다음을 순서대로 실행합니다.
 
 ```text
-/plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+/plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
 /plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
 ```
 
@@ -110,7 +110,7 @@ Unity 프로젝트 폴더에서 Claude Code를 열고 다음을 순서대로 실
 1. PowerShell을 열고 다음을 실행해 마켓플레이스를 추가합니다.
 
    ```powershell
-   codex plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
+   codex plugin marketplace add mistraparutenaste/vrc-avatar-ai-supporter
    ```
 
    `codex`를 찾을 수 없다고 표시되면, [Codex 문서](https://developers.openai.com/codex/)의 순서로 `codex` 명령을 설치한 뒤 다시 실행합니다.
@@ -124,7 +124,7 @@ Codex에서는 스킬의 명령이 샌드박스 안에서 실행됩니다. Unity
 1. PowerShell을 열고 Antigravity의 플러그인 폴더에 저장소를 클론합니다.
 
    ```powershell
-   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   git clone https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
    ```
 
    특정 Unity 프로젝트에서만 쓰고 싶다면 해당 프로젝트 폴더 안의 `.agents\plugins\dsh-vrc-unity-supporter`에 두어도 불러옵니다.
@@ -403,8 +403,8 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 | 항목 | DSH | Claude Code | Codex | Antigravity |
 | --- | --- | --- | --- | --- |
 | 앱 | DeepSeek Harness Desktop(Windows) | Claude 데스크톱 앱 | Codex 앱 | Antigravity |
-| 모델 | DeepSeek V4.1 Flash(화면 표시 예 `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogendefault |
-| 에포트(추론 강도) | `MAX` | 중간 이상 | 중간 | — |
+| 모델 | DeepSeek V4.1 Flash(화면 표시 예 `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogen |
+| 에포트(추론 강도) | `MAX` | 중간 이상 | 중간 | default |
 
 위 이외의 조합에서의 동작은 확인하지 않았습니다.
 
@@ -423,7 +423,7 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 - **체형 조정을 되돌릴 수 없습니다.** 0.10.0 이전에 적용한 체형 조정에는 되돌리기 위한 기록이 없습니다. Git 복원 지점에서 씬을 되돌려 주세요.
 - **Git 이름이나 이메일 주소를 요구받았습니다.** 채팅에서 「이 프로젝트에서 Git 이름과 이메일 주소를 설정하는 방법을 알려 줘」라고 물어봐 주세요.
 - **설치 프로그램이 도중에 멈춥니다.** DSH를 작업 표시줄 알림 영역에서도 종료하고, 화면에 표시된 오류를 확인해 주세요. [설치 프로그램 문제 해결(일본어)](installer/README.md#うまくいかないとき)
-- **플러그인이 0.2.0 그대로입니다.** 최신 버전으로 업데이트해 주세요. 0.2.0에서는 Editor 스크립트의 초기 배치를 직접 해야 합니다. [0.2.0 설정 순서(일본어)](https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
+- **플러그인이 0.2.0 그대로입니다.** 최신 버전으로 업데이트해 주세요. 0.2.0에서는 Editor 스크립트의 초기 배치를 직접 해야 합니다. [0.2.0 설정 순서(일본어)](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/blob/v0.2.0/README.md#プロジェクトへの初期配置)
 
 <details>
 <summary>메인테이너용 테스트와 공개 순서</summary>

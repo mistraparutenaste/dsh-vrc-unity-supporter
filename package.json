@@ -6,11 +6,11 @@
     "license":  "MIT",
     "repository":  {
                        "type":  "git",
-                       "url":  "git+https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git"
+                       "url":  "git+https://github.com/mistraparutenaste/vrc-avatar-ai-supporter.git"
                    },
-    "homepage":  "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter#readme",
+    "homepage":  "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter#readme",
     "bugs":  {
-                 "url":  "https://github.com/mistraparutenaste/dsh-vrc-unity-supporter/issues"
+                 "url":  "https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/issues"
              },
     "keywords":  [
                      "dsh",
