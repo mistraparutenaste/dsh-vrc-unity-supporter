@@ -29,7 +29,7 @@ if (-not $OutDir) { $OutDir = Join-Path $root 'dist\booth' }
 
 # What a user needs. Tests, CI, maintainer notes and the BOOTH listing stay out.
 $include = @(
-    '.claude-plugin', '.codex-plugin', '.agents', 'claude', 'codex',
+    '.claude-plugin', '.codex-plugin', '.antigravity-plugin', '.agents', 'claude', 'codex', 'rules',
     'skills', 'tools', 'templates', 'installer', 'docs', 'locale',
     'README.md', 'LICENSE', 'THIRD-PARTY.md', 'package.json',
     'cordis.patch.yml', 'icon.svg', 'install.cmd'

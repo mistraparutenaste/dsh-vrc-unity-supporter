@@ -10,7 +10,7 @@ The agent answers in Japanese unless you write to it in another language. Write 
 
 ### Let the AI agent do it (recommended)
 
-Paste the following message into the chat of DSH, Claude Code or Codex and send it. The agent walks you through checking what is missing, installing the plugin and the first check, in order.
+Paste the following message into the chat of DSH, Claude Code, Codex or Antigravity and send it. The agent walks you through checking what is missing, installing the plugin and the first check, in order.
 
 ```text
 I want to use a plugin called "dsh-vrc-unity-supporter" to modify VRChat avatars.
@@ -21,7 +21,7 @@ Go one step at a time, and wait whenever I need to do something myself.
    Git / Python 3.10 or later / Unity Hub and Unity 2022.3.22f1 / VCC or ALCOM
    For anything missing, show me the official download page and wait for me to install it.
    Do not install anything yourself.
-2. Find out whether the app I am using is DeepSeek Harness, Claude Code or Codex, and install the plugin.
+2. Find out whether the app I am using is DeepSeek Harness, Claude Code, Codex or Antigravity, and install the plugin.
    - For Claude Code (including the desktop app):
      Ask me before running these two commands in PowerShell, then run them.
        claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
@@ -34,6 +34,10 @@ Go one step at a time, and wait whenever I need to do something myself.
      Then guide me through installing "VRChat Avatar (Unity)" from Plugins in the Codex app.
      If the codex command is not found, show me the steps at https://developers.openai.com/codex/
      and wait for me to install it.
+   - For Antigravity:
+     Ask me before running this command in PowerShell, then run it.
+       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+     Then guide me through confirming that "VRChat Avatar (Unity)" is enabled in Plugins.
    - For DeepSeek Harness:
      Guide me through adding "dsh-vrc-unity-supporter" in Plugins → Add plugin.
 3. Ask me for the folder of the Unity project I want to modify (the folder that has Assets and ProjectSettings).
@@ -115,15 +119,33 @@ After installing, run `/reload-plugins` or start a new session.
 
 In Codex, the skills' commands run inside a sandbox. When it runs Unity or Blender, Codex may ask whether it may run them outside the sandbox. Check what it is going to run before you approve.
 
+### Install in Antigravity
+
+1. Open PowerShell and clone the repository into Antigravity's plugins directory.
+
+   ```powershell
+   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   ```
+
+   To scope the plugin to a single Unity project instead, place it at `.agents\plugins\dsh-vrc-unity-supporter` inside that project.
+2. Check in Antigravity's **Plugins** (Customizations) that **VRChat Avatar (Unity)** appears and is enabled.
+3. Open your Unity project folder and start a new conversation.
+
+To update to the latest version, run:
+
+```powershell
+git -C "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter" pull
+```
+
 ### Requirements
 
 If you let the AI agent install the plugin, it checks these for you. To prepare them yourself, set up the following on Windows.
 
 | Requirement | What to do |
 | --- | --- |
-| **DeepSeek Harness Desktop, Claude Code or Codex** | For DSH, install it from **Download Desktop → Windows (64-bit)** on the official site and finish the first-time setup on screen. For Claude Code, use the desktop app or the terminal version. For Codex, use the app and the `codex` command. [DSH official site](https://www.deepseek.com/en/harness/) · [Claude Code overview](https://code.claude.com/docs/en/overview) · [Codex documentation](https://developers.openai.com/codex/) |
+| **DeepSeek Harness Desktop, Claude Code, Codex or Antigravity** | For DSH, install it from **Download Desktop → Windows (64-bit)** on the official site and finish the first-time setup on screen. For Claude Code, use the desktop app or the terminal version. For Codex, use the app and the `codex` command. For Antigravity, use the desktop app, IDE or CLI. [DSH official site](https://www.deepseek.com/en/harness/) · [Claude Code overview](https://code.claude.com/docs/en/overview) · [Codex documentation](https://developers.openai.com/codex/) · [Antigravity](https://antigravity.google/) |
 | **Git for Windows** | Used to record the state before a change so you can go back later. The records stay on your PC. [Download Git](https://git-scm.com/install/win) |
-| **Python 3.10 or later** | Used to read the structure of your avatars. After installing it, reopen the app you use (DSH, Claude Code or Codex). [Download Python for Windows](https://www.python.org/downloads/windows/) |
+| **Python 3.10 or later** | Used to read the structure of your avatars. After installing it, reopen the app you use (DSH, Claude Code, Codex or Antigravity). [Download Python for Windows](https://www.python.org/downloads/windows/) |
 | **Unity Hub and Unity 2022.3.22f1** | Set up a valid license in Unity Hub and check that your project opens with this version. [VRChat's guide to installing Unity](https://creators.vrchat.com/sdk/upgrade/current-unity-version/) |
 | **VCC or ALCOM and an avatar project** | Use whichever project manager you normally use. The project you work on must have **VRChat SDK - Avatars** and open in Unity. [VCC setup](https://vcc.docs.vrchat.com/guides/getting-started/) · [Download ALCOM](https://vrc-get.anatawa12.com/alcom/) |
 
@@ -131,8 +153,8 @@ Some features need more (VRCFury, Modular Avatar, Avatar Optimizer, TexTransTool
 
 ## Try it
 
-1. Open the folder of the Unity project you want to modify: the folder that has `Assets`, `Packages` and `ProjectSettings`. Open it as the workspace in DSH, or as the working folder in Claude Code and Codex.
-2. In DSH, set the new session's preset to **VRChat Avatar**, the model to **DeepSeek V4.1 Flash** and the effort to **MAX**. In Claude Code, just start a new session; in Codex, a new thread.
+1. Open the folder of the Unity project you want to modify: the folder that has `Assets`, `Packages` and `ProjectSettings`. Open it as the workspace in DSH or Antigravity, or as the working folder in Claude Code and Codex.
+2. In DSH, set the new session's preset to **VRChat Avatar**, the model to **DeepSeek V4.1 Flash** and the effort to **MAX**. In Claude Code and Antigravity, just start a new session; in Codex, a new thread.
 3. Send this sentence in the chat. At this stage it only reads the project's files.
 
    ```text
@@ -393,6 +415,7 @@ Other combinations have not been tested.
 - **It says `claude` is not found.** Install the `claude` command with the Windows steps in [Claude Code setup](https://code.claude.com/docs/en/setup), and reopen PowerShell.
 - **Codex does not use the skills.** Check in **Plugins** in the Codex app that **VRChat Avatar (Unity)** is installed, and start a new thread. To get the latest version, run `codex plugin marketplace upgrade dsh-vrc-unity-supporter`.
 - **Unity stops partway in Codex.** The first compile takes a few minutes, and Unity may still be running. Ask in the chat "Check whether Unity is still running", then ask again.
+- **Antigravity does not use the skills.** Check that `%USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter\.antigravity-plugin\plugin.json` exists and that **VRChat Avatar (Unity)** is enabled in Antigravity's **Plugins** (Customizations), then start a new conversation.
 - **The project is not found.** Check that the folder open in your app has `Assets` and `ProjectSettings`.
 - **It says "Blender was not found".** Install Blender and reopen your app. If you installed it somewhere else, set the environment variable `DSH_BLENDER` to the full path of `blender.exe`.
 - **Color variants say "PhotoCraft CLI was not found".** Install PhotoCraft and reopen your app. If you installed it somewhere else, set the environment variable `PHOTOCRAFT_CLI` to the full path of `photocraft-cli.exe`.
@@ -405,7 +428,7 @@ Other combinations have not been tested.
 <details>
 <summary>Tests and publishing, for maintainers</summary>
 
-On Windows, `python -B -m unittest discover -s tests -v` runs the regression tests for the read, outfit toggle, color variant, body shape, accessory and Blender CLIs (they use fake Unity, Blender and PhotoCraft, so none of those are needed). On a PC with Unity 2022.3.22f1, a test also compiles the helpers in `templates/Editor/` against Unity's DLLs (skipped elsewhere). On GitHub, `.github/workflows/ci.yml` runs the same tests and `verify-package.ps1` on Windows with Python 3.10 / 3.13 for every push and PR. Check the Claude Code manifest with `claude plugin validate . --strict`. When you bump the version, keep `package.json`, `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` the same (`verify-package.ps1` compares them). For Codex, the manifest is `.codex-plugin/plugin.json`, the marketplace is `.agents/plugins/marketplace.json`, and the entry skill is `codex/skills/vrc-avatar/`. Shared skills are in `skills/`; the Claude Code entry skill (`claude/skills/vrc-avatar/`) and the Codex entry skill both route to every skill. Build the ZIP for BOOTH after committing, with `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`, into `dist/booth/` (the README inside the ZIP is `booth/00_README_JA.txt`, the product page draft is `booth/LISTING.md`). To use your own Editor scripts, place the helpers from `templates/Editor/` in `Assets/DSH/Editor/`. `templates/AGENTS.template.md` is an optional project note.
+On Windows, `python -B -m unittest discover -s tests -v` runs the regression tests for the read, outfit toggle, color variant, body shape, accessory and Blender CLIs (they use fake Unity, Blender and PhotoCraft, so none of those are needed). On a PC with Unity 2022.3.22f1, a test also compiles the helpers in `templates/Editor/` against Unity's DLLs (skipped elsewhere). On GitHub, `.github/workflows/ci.yml` runs the same tests and `verify-package.ps1` on Windows with Python 3.10 / 3.13 for every push and PR. Check the Claude Code manifest with `claude plugin validate . --strict`. When you bump the version, keep `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `.antigravity-plugin/plugin.json` the same (`verify-package.ps1` compares them). For Codex, the manifest is `.codex-plugin/plugin.json`, the marketplace is `.agents/plugins/marketplace.json`, and the entry skill is `codex/skills/vrc-avatar/`. For Antigravity, the native manifest is `.antigravity-plugin/plugin.json` (never put `plugin.json` at the root) and the entry rules live in `rules/AGENTS.md`. Shared skills are in `skills/`; the Claude Code entry skill (`claude/skills/vrc-avatar/`), the Codex entry skill and the Antigravity entry rules (`rules/AGENTS.md`) all route to every skill. Build the ZIP for BOOTH after committing, with `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`, into `dist/booth/` (the README inside the ZIP is `booth/00_README_JA.txt`, the product page draft is `booth/LISTING.md`). To use your own Editor scripts, place the helpers from `templates/Editor/` in `Assets/DSH/Editor/`. `templates/AGENTS.template.md` is an optional project note.
 
 ```powershell
 npm login

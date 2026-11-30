@@ -189,11 +189,41 @@ if (-not (Test-Path $codexPluginPath) -or -not (Test-Path $codexMarketPath)) {
     } catch { }  # invalid JSON is already reported by check 3
 }
 
-# 9. skill routing stays in step: each agent's entry skill names every shared skill,
+# 8c. the Antigravity native plugin manifest matches package.json, stays under
+#     .antigravity-plugin/plugin.json (never at the root), uses only documented top-level
+#     fields, and ships rules/AGENTS.md within the 24 KB per-file limit.
+$agyPluginPath = Join-Path $root '.antigravity-plugin/plugin.json'
+$agyRulesPath = Join-Path $root 'rules/AGENTS.md'
+if (-not (Test-Path $agyPluginPath)) {
+    $problems.Add('missing: .antigravity-plugin/plugin.json')
+} else {
+    try {
+        $agyPlugin = Get-Content $agyPluginPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($agyPlugin.name -ne $pkgJson.name) { $problems.Add('.antigravity-plugin/plugin.json: name differs from package.json') }
+        if ($agyPlugin.version -ne $pkgJson.version) { $problems.Add(".antigravity-plugin/plugin.json: version $($agyPlugin.version) differs from package.json $($pkgJson.version)") }
+        if (-not $agyPlugin.displayName) { $problems.Add('.antigravity-plugin/plugin.json: displayName is missing') }
+        if (-not $agyPlugin.description) { $problems.Add('.antigravity-plugin/plugin.json: description is missing') }
+        if (-not $agyPlugin.author.name) { $problems.Add('.antigravity-plugin/plugin.json: author.name is missing') }
+        $agyAllowed = @('name', 'displayName', 'version', 'description', 'logo', 'suggestedPrompts', 'author', 'homepage', 'repository', 'disabled')
+        foreach ($prop in $agyPlugin.PSObject.Properties.Name) {
+            if ($agyAllowed -notcontains $prop) { $problems.Add(".antigravity-plugin/plugin.json: unsupported top-level field: $prop") }
+        }
+        if ($agyPlugin.logo -and -not (Test-Path (Join-Path $root $agyPlugin.logo))) {
+            $problems.Add(".antigravity-plugin/plugin.json: logo path not found: $($agyPlugin.logo)")
+        }
+    } catch { }  # invalid JSON is already reported by check 3
+}
+if (-not (Test-Path $agyRulesPath)) {
+    $problems.Add('missing: rules/AGENTS.md')
+} elseif ((Get-Item $agyRulesPath).Length -gt 24000) {
+    $problems.Add('rules/AGENTS.md exceeds Antigravity 24,000-byte per-file rule limit')
+}
+
+# 9. skill routing stays in step: each agent's entry skill / rules file names every shared skill,
 #    every skill the DSH persona tells the agent to load exists, and descriptions stay short
 #    (long descriptions crowd the Claude Code skill listing).
 $sharedSkills = @(Get-ChildItem (Join-Path $root 'skills') -Directory | ForEach-Object Name)
-foreach ($entryRel in @('claude/skills/vrc-avatar/SKILL.md', 'codex/skills/vrc-avatar/SKILL.md')) {
+foreach ($entryRel in @('claude/skills/vrc-avatar/SKILL.md', 'codex/skills/vrc-avatar/SKILL.md', 'rules/AGENTS.md')) {
     $entryPath = Join-Path $root $entryRel
     if (-not (Test-Path $entryPath)) { $problems.Add("missing: $entryRel"); continue }
     $entry = Get-Content $entryPath -Raw -Encoding UTF8

@@ -1,7 +1,7 @@
 VRChat Avatar (Unity) - dsh-vrc-unity-supporter  版 {{VERSION}}
 ====================================================================
 
-AI エージェント（DeepSeek Harness / Claude Code / Codex）に、VRChat アバターの
+AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）に、VRChat アバターの
 改変を手伝わせるためのプラグインです。Unity を開かずにプロジェクトを調べ、
 変更は Unity の Editor スクリプトで適用し、結果を確認します。アップロードはしません。
 
@@ -24,7 +24,7 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex）に、VRChat �
 --------------------------------------------------------------------
 
   ・AI エージェントのアプリ（どれか 1 つ）
-      DeepSeek Harness Desktop / Claude Code / Codex
+      DeepSeek Harness Desktop / Claude Code / Codex / Antigravity
   ・Git for Windows
   ・Python 3.10 以上
   ・Unity Hub と Unity 2022.3.22f1（ライセンスを有効にしたもの）
@@ -76,6 +76,14 @@ README.md の「AI エージェントに任せる（おすすめ）」の文章�
 
   ※ Codex 版は、モデル sol6.1・エフォート「中」で動作を確認しています。
 
+[Antigravity]
+  展開した dsh-vrc-unity-supporter フォルダごと、次の場所へコピーします。
+
+    %USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter
+
+  そのあと、Antigravity の Plugins（Customizations）で
+  「VRChat Avatar (Unity)」が有効になっていることを確認し、新しい会話を始めます。
+
 自動で新しい版を受け取りたい場合は、<フォルダ> の代わりに
   mistraparutenaste/dsh-vrc-unity-supporter
 を指定すると、GitHub から入れられます。
@@ -95,6 +103,9 @@ README.md の「AI エージェントに任せる（おすすめ）」の文章�
     codex plugin marketplace upgrade dsh-vrc-unity-supporter
   [DeepSeek Harness]
     Plugins で dsh-vrc-unity-supporter を更新します。
+  [Antigravity]
+    %USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter を
+    新しいフォルダで丸ごと置き換えます。
 
   3. 新しいセッション（Codex では新しいスレッド）を始めます。
 

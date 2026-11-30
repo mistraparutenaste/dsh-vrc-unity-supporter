@@ -10,7 +10,7 @@ AI 에이전트는 기본적으로 일본어로 답합니다. 한국어로 요�
 
 ### AI 에이전트에게 맡기기(추천)
 
-DSH, Claude Code, Codex 중 하나의 채팅에 다음 문장을 그대로 붙여 넣어 보내 주세요. 부족한 것의 확인, 플러그인 설치, 첫 확인까지 에이전트가 순서대로 안내합니다.
+DSH, Claude Code, Codex, Antigravity 중 하나의 채팅에 다음 문장을 그대로 붙여 넣어 보내 주세요. 부족한 것의 확인, 플러그인 설치, 첫 확인까지 에이전트가 순서대로 안내합니다.
 
 ```text
 VRChat 아바타 개변에 「dsh-vrc-unity-supporter」라는 플러그인을 쓰고 싶습니다.
@@ -21,7 +21,7 @@ Windows PC에서 설치부터 첫 확인까지 다음 순서로 도와주세요.
    Git / Python 3.10 이상 / Unity Hub와 Unity 2022.3.22f1 / VCC 또는 ALCOM
    부족한 것은 공식 다운로드 페이지를 알려 주고, 내가 설치할 때까지 기다려 주세요.
    직접 설치하지는 마세요.
-2. 지금 쓰고 있는 앱이 DeepSeek Harness, Claude Code, Codex 중 무엇인지 확인하고 플러그인을 설치해 주세요.
+2. 지금 쓰고 있는 앱이 DeepSeek Harness, Claude Code, Codex, Antigravity 중 무엇인지 확인하고 플러그인을 설치해 주세요.
    - Claude Code인 경우(데스크톱 앱 포함):
      다음 두 명령을 PowerShell에서 실행해도 되는지 나에게 물어본 뒤 실행해 주세요.
        claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
@@ -34,6 +34,10 @@ Windows PC에서 설치부터 첫 확인까지 다음 순서로 도와주세요.
      그다음 Codex 앱의 Plugins에서 「VRChat Avatar (Unity)」를 설치하는 방법을 안내해 주세요.
      codex 명령을 찾을 수 없으면 https://developers.openai.com/codex/ 의 순서를 알려 주고,
      내가 설치할 때까지 기다려 주세요.
+   - Antigravity인 경우:
+     다음 명령을 PowerShell에서 실행해도 되는지 나에게 물어본 뒤 실행해 주세요.
+       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+     그다음 Plugins에서 「VRChat Avatar (Unity)」가 활성화되어 있는지 확인하는 방법을 안내해 주세요.
    - DeepSeek Harness인 경우:
      Plugins → Add plugin에 「dsh-vrc-unity-supporter」를 추가하는 방법을 안내해 주세요.
 3. 개변하려는 Unity 프로젝트 폴더(Assets와 ProjectSettings가 있는 폴더)를 나에게 물어봐 주세요.
@@ -115,15 +119,33 @@ Unity 프로젝트 폴더에서 Claude Code를 열고 다음을 순서대로 실
 
 Codex에서는 스킬의 명령이 샌드박스 안에서 실행됩니다. Unity나 Blender를 실행할 때, 샌드박스 밖에서 실행해도 되는지 물어볼 수 있습니다. 무엇을 실행하는지 확인한 뒤 승인해 주세요.
 
+### Antigravity에서 설치하기
+
+1. PowerShell을 열고 Antigravity의 플러그인 폴더에 저장소를 클론합니다.
+
+   ```powershell
+   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   ```
+
+   특정 Unity 프로젝트에서만 쓰고 싶다면 해당 프로젝트 폴더 안의 `.agents\plugins\dsh-vrc-unity-supporter`에 두어도 불러옵니다.
+2. Antigravity의 **Plugins**(Customizations)에서 **VRChat Avatar (Unity)**가 표시되고 활성화되어 있는지 확인합니다.
+3. 개변하려는 Unity 프로젝트 폴더를 열고 새 대화를 시작합니다.
+
+최신 버전으로 업데이트하려면 PowerShell에서 다음을 실행합니다.
+
+```powershell
+git -C "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter" pull
+```
+
 ### 필요한 것
 
 AI 에이전트에게 맡기는 경우에는 에이전트가 확인합니다. 직접 준비하는 경우에는 Windows에서 다음을 갖춰 주세요.
 
 | 필요한 것 | 준비할 것 |
 | --- | --- |
-| **DeepSeek Harness Desktop, Claude Code, Codex 중 하나** | DSH는 공식 사이트의 **Download Desktop → Windows (64-bit)** 메뉴에서 설치하고, 화면 안내에 따라 초기 설정을 마칩니다. Claude Code는 데스크톱 앱이나 터미널 버전을 사용합니다. Codex는 앱과 `codex` 명령을 사용합니다. [DSH 공식 사이트](https://www.deepseek.com/en/harness/) · [Claude Code 개요](https://code.claude.com/docs/en/overview) · [Codex 문서](https://developers.openai.com/codex/) |
+| **DeepSeek Harness Desktop, Claude Code, Codex, Antigravity 중 하나** | DSH는 공식 사이트의 **Download Desktop → Windows (64-bit)** 메뉴에서 설치하고, 화면 안내에 따라 초기 설정을 마칩니다. Claude Code는 데스크톱 앱이나 터미널 버전을 사용합니다. Codex는 앱과 `codex` 명령을 사용합니다. Antigravity는 데스크톱 앱, IDE, CLI 중 하나를 사용합니다. [DSH 공식 사이트](https://www.deepseek.com/en/harness/) · [Claude Code 개요](https://code.claude.com/docs/en/overview) · [Codex 문서](https://developers.openai.com/codex/) · [Antigravity](https://antigravity.google/) |
 | **Git for Windows** | 개변 전의 상태를 기록해 나중에 되돌리기 위해 사용합니다. 기록은 PC 안에서만 이루어집니다. [Git 다운로드](https://git-scm.com/install/win) |
-| **Python 3.10 이상** | 아바타의 구성을 조사하기 위해 사용합니다. 설치한 뒤 사용하는 앱(DSH, Claude Code, Codex)을 다시 열어 주세요. [Windows용 Python 다운로드](https://www.python.org/downloads/windows/) |
+| **Python 3.10 이상** | 아바타의 구성을 조사하기 위해 사용합니다. 설치한 뒤 사용하는 앱(DSH, Claude Code, Codex, Antigravity)을 다시 열어 주세요. [Windows용 Python 다운로드](https://www.python.org/downloads/windows/) |
 | **Unity Hub와 Unity 2022.3.22f1** | Unity Hub에서 유효한 라이선스를 설정하고, 지정된 버전으로 프로젝트를 열 수 있는지 확인합니다. [VRChat 공식 Unity 설치 안내](https://creators.vrchat.com/sdk/upgrade/current-unity-version/) |
 | **VCC 또는 ALCOM과 아바타 프로젝트** | 평소에 쓰는 관리 앱 중 하나를 사용합니다. 작업 대상은 **VRChat SDK - Avatars**가 설치되어 있고 Unity에서 열 수 있는 프로젝트입니다. [VCC 설정](https://vcc.docs.vrchat.com/guides/getting-started/) · [ALCOM 다운로드](https://vrc-get.anatawa12.com/alcom/) |
 
@@ -131,8 +153,8 @@ AI 에이전트에게 맡기는 경우에는 에이전트가 확인합니다. �
 
 ## 해 보기
 
-1. 개변하려는 Unity 프로젝트 폴더를 엽니다. `Assets`, `Packages`, `ProjectSettings`가 있는 폴더입니다. DSH에서는 워크스페이스로, Claude Code와 Codex에서는 작업 폴더로 엽니다.
-2. DSH에서는 새 세션의 프리셋을 **VRChat Avatar**, 모델을 **DeepSeek V4.1 Flash**, 에포트를 **MAX**로 설정합니다. Claude Code에서는 새 세션을, Codex에서는 새 스레드를 시작하기만 하면 됩니다.
+1. 개변하려는 Unity 프로젝트 폴더를 엽니다. `Assets`, `Packages`, `ProjectSettings`가 있는 폴더입니다. DSH와 Antigravity에서는 워크스페이스로, Claude Code와 Codex에서는 작업 폴더로 엽니다.
+2. DSH에서는 새 세션의 프리셋을 **VRChat Avatar**, 모델을 **DeepSeek V4.1 Flash**, 에포트를 **MAX**로 설정합니다. Claude Code와 Antigravity에서는 새 세션을, Codex에서는 새 스레드를 시작하기만 하면 됩니다.
 3. 채팅에 다음 문장을 보냅니다. 이 단계에서는 프로젝트의 파일을 읽기만 합니다.
 
    ```text
@@ -393,6 +415,7 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 - **`claude`를 찾을 수 없다고 표시됩니다.** [Claude Code 설치](https://code.claude.com/docs/en/setup)의 Windows용 순서로 `claude` 명령을 설치하고 PowerShell을 다시 엽니다.
 - **Codex에서 스킬이 사용되지 않습니다.** Codex 앱의 **Plugins**에서 **VRChat Avatar (Unity)** 플러그인이 설치되어 있는지 확인하고 새 스레드를 시작합니다. 최신 버전으로 하려면 `codex plugin marketplace upgrade dsh-vrc-unity-supporter`를 실행합니다.
 - **Codex에서 Unity 실행이 도중에 멈춥니다.** 첫 컴파일에는 몇 분이 걸립니다. Unity가 아직 동작 중일 수 있으니, 채팅에서 「Unity가 아직 동작 중인지 확인해 줘」라고 요청한 뒤 다시 요청해 주세요.
+- **Antigravity에서 스킬이 사용되지 않습니다.** `%USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter\.antigravity-plugin\plugin.json`이 있는지와 Antigravity의 **Plugins**(Customizations)에서 **VRChat Avatar (Unity)**가 활성화되어 있는지 확인한 뒤 새 대화를 시작합니다.
 - **프로젝트를 찾을 수 없습니다.** 사용하는 앱에서 열고 있는 폴더에 `Assets`와 `ProjectSettings`가 있는지 확인합니다.
 - **「Blender was not found」라고 표시됩니다.** Blender를 설치하고 사용하는 앱을 다시 엽니다. 다른 위치에 설치했다면 환경 변수 `DSH_BLENDER`에 `blender.exe`의 전체 경로를 설정합니다.
 - **색상 바리에이션에서 「PhotoCraft CLI was not found」라고 표시됩니다.** PhotoCraft를 설치하고 사용하는 앱을 다시 엽니다. 다른 위치에 설치했다면 환경 변수 `PHOTOCRAFT_CLI`에 `photocraft-cli.exe`의 전체 경로를 설정합니다.
@@ -405,7 +428,7 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 <details>
 <summary>메인테이너용 테스트와 공개 순서</summary>
 
-Windows에서 `python -B -m unittest discover -s tests -v`를 실행하면 읽기, 의상 토글, 색상 바리에이션, 체형, 소품, Blender CLI의 회귀 테스트를 실행할 수 있습니다(Unity, Blender, PhotoCraft는 가짜를 사용하므로 필요 없습니다). Unity 2022.3.22f1이 설치된 PC에서는 `templates/Editor/`의 헬퍼를 Unity의 DLL로 컴파일하는 테스트도 동작합니다(없는 PC에서는 skip). GitHub에서는 push와 PR마다 `.github/workflows/ci.yml`이 Windows와 Python 3.10 / 3.13에서 같은 테스트와 `verify-package.ps1`을 실행합니다. Claude Code 버전의 매니페스트는 `claude plugin validate . --strict`로 확인할 수 있습니다. 버전을 올릴 때는 `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`을 맞춥니다(`verify-package.ps1`이 대조합니다). Codex 버전은 매니페스트가 `.codex-plugin/plugin.json`, 마켓플레이스가 `.agents/plugins/marketplace.json`, 입구 스킬이 `codex/skills/vrc-avatar/`입니다. 공유 스킬은 `skills/`에 있고, Claude Code용 입구 스킬(`claude/skills/vrc-avatar/`)과 Codex용 입구 스킬은 모두 전체 스킬로 안내합니다. BOOTH에서 배포하는 ZIP은 커밋한 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`로 `dist/booth/`에 만듭니다(ZIP 안의 설명은 `booth/00_README_JA.txt`, 상품 페이지 초안은 `booth/LISTING.md`). 자신의 Editor 스크립트를 사용할 때는 `templates/Editor/`의 헬퍼를 `Assets/DSH/Editor/`에 배치합니다. `templates/AGENTS.template.md`는 선택 사항인 프로젝트 메모입니다.
+Windows에서 `python -B -m unittest discover -s tests -v`를 실행하면 읽기, 의상 토글, 색상 바리에이션, 체형, 소품, Blender CLI의 회귀 테스트를 실행할 수 있습니다(Unity, Blender, PhotoCraft는 가짜를 사용하므로 필요 없습니다). Unity 2022.3.22f1이 설치된 PC에서는 `templates/Editor/`의 헬퍼를 Unity의 DLL로 컴파일하는 테스트도 동작합니다(없는 PC에서는 skip). GitHub에서는 push와 PR마다 `.github/workflows/ci.yml`이 Windows와 Python 3.10 / 3.13에서 같은 테스트와 `verify-package.ps1`을 실행합니다. Claude Code 버전의 매니페스트는 `claude plugin validate . --strict`로 확인할 수 있습니다. 버전을 올릴 때는 `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`을 맞춥니다(`verify-package.ps1`이 대조합니다). Codex 버전은 매니페스트가 `.codex-plugin/plugin.json`, 마켓플레이스가 `.agents/plugins/marketplace.json`, 입구 스킬이 `codex/skills/vrc-avatar/`입니다. Antigravity 버전은 네이티브 매니페스트가 `.antigravity-plugin/plugin.json`(루트에 `plugin.json`을 두지 않음), 입구 규칙이 `rules/AGENTS.md`입니다. 공유 스킬은 `skills/`에 있고, Claude Code용 입구 스킬(`claude/skills/vrc-avatar/`), Codex용 입구 스킬, Antigravity용 입구 규칙(`rules/AGENTS.md`)은 모두 전체 스킬로 안내합니다. BOOTH에서 배포하는 ZIP은 커밋한 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`로 `dist/booth/`에 만듭니다(ZIP 안의 설명은 `booth/00_README_JA.txt`, 상품 페이지 초안은 `booth/LISTING.md`). 자신의 Editor 스크립트를 사용할 때는 `templates/Editor/`의 헬퍼를 `Assets/DSH/Editor/`에 배치합니다. `templates/AGENTS.template.md`는 선택 사항인 프로젝트 메모입니다.
 
 ```powershell
 npm login

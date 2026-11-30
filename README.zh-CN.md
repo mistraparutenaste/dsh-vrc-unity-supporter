@@ -10,7 +10,7 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
 
 ### 交给 AI 代理（推荐）
 
-把下面这段话原样粘贴到 DSH、Claude Code 或 Codex 的聊天中并发送。AI 代理会依次引导你完成：检查缺少的软件、安装插件、进行第一次检查。
+把下面这段话原样粘贴到 DSH、Claude Code、Codex 或 Antigravity 的聊天中并发送。AI 代理会依次引导你完成：检查缺少的软件、安装插件、进行第一次检查。
 
 ```text
 我想用一个叫「dsh-vrc-unity-supporter」的插件来改造 VRChat 模型。
@@ -21,7 +21,7 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
    Git / Python 3.10 或更高版本 / Unity Hub 和 Unity 2022.3.22f1 / VCC 或 ALCOM
    缺少的软件请告诉我官方下载地址，并等待我安装。
    请不要自己安装任何东西。
-2. 确认我正在使用的应用是 DeepSeek Harness、Claude Code 还是 Codex，然后安装插件。
+2. 确认我正在使用的应用是 DeepSeek Harness、Claude Code、Codex 还是 Antigravity，然后安装插件。
    - 如果是 Claude Code（包括桌面应用）：
      在 PowerShell 中运行下面两条命令之前先问我，然后再运行。
        claude plugin marketplace add mistraparutenaste/dsh-vrc-unity-supporter
@@ -34,6 +34,10 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
      之后，请引导我在 Codex 应用的 Plugins 中安装「VRChat Avatar (Unity)」。
      如果找不到 codex 命令，请告诉我 https://developers.openai.com/codex/ 中的步骤，
      并等待我安装。
+   - 如果是 Antigravity：
+     在 PowerShell 中运行下面的命令之前先问我，然后再运行。
+       git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+     之后，请引导我在 Plugins 中确认「VRChat Avatar (Unity)」已启用。
    - 如果是 DeepSeek Harness：
      请引导我在 Plugins → Add plugin 中添加「dsh-vrc-unity-supporter」。
 3. 问我要改造的 Unity 项目文件夹（包含 Assets 和 ProjectSettings 的文件夹）。
@@ -115,15 +119,33 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 
 在 Codex 中，技能的命令在沙盒中运行。运行 Unity 或 Blender 时，Codex 可能会询问是否可以在沙盒外运行。请先确认要运行的内容，再批准。
 
+### 在 Antigravity 中安装
+
+1. 打开 PowerShell，将仓库克隆到 Antigravity 的插件目录。
+
+   ```powershell
+   git clone https://github.com/mistraparutenaste/dsh-vrc-unity-supporter.git "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter"
+   ```
+
+   如果只想在单个 Unity 项目中使用，也可以放到该项目目录内的 `.agents\plugins\dsh-vrc-unity-supporter`。
+2. 在 Antigravity 的 **Plugins**（Customizations）中确认 **VRChat Avatar (Unity)** 已显示并已启用。
+3. 打开要改造的 Unity 项目文件夹并开始新对话。
+
+要更新到最新版本，请在 PowerShell 中运行：
+
+```powershell
+git -C "$env:USERPROFILE\.gemini\config\plugins\dsh-vrc-unity-supporter" pull
+```
+
 ### 所需环境
 
 交给 AI 代理时，它会替你检查。如果要自己准备，请在 Windows 上准备好以下内容。
 
 | 所需软件 | 准备事项 |
 | --- | --- |
-| **DeepSeek Harness Desktop、Claude Code 或 Codex** | DSH 请从官网的 **Download Desktop → Windows (64-bit)** 安装，并按照屏幕提示完成初始设置。Claude Code 使用桌面应用或终端版。Codex 使用应用和 `codex` 命令。[DSH 官网](https://www.deepseek.com/en/harness/) · [Claude Code 概览](https://code.claude.com/docs/en/overview) · [Codex 文档](https://developers.openai.com/codex/) |
+| **DeepSeek Harness Desktop、Claude Code、Codex 或 Antigravity** | DSH 请从官网的 **Download Desktop → Windows (64-bit)** 安装，并按照屏幕提示完成初始设置。Claude Code 使用桌面应用或终端版。Codex 使用应用和 `codex` 命令。Antigravity 使用桌面应用、IDE 或 CLI。[DSH 官网](https://www.deepseek.com/en/harness/) · [Claude Code 概览](https://code.claude.com/docs/en/overview) · [Codex 文档](https://developers.openai.com/codex/) · [Antigravity](https://antigravity.google/) |
 | **Git for Windows** | 用来记录修改前的状态，以便之后还原。记录只保存在你的电脑上。[下载 Git](https://git-scm.com/install/win) |
-| **Python 3.10 或更高版本** | 用来读取模型的结构。安装后，请重新打开你使用的应用（DSH、Claude Code、Codex）。[下载 Windows 版 Python](https://www.python.org/downloads/windows/) |
+| **Python 3.10 或更高版本** | 用来读取模型的结构。安装后，请重新打开你使用的应用（DSH、Claude Code、Codex、Antigravity）。[下载 Windows 版 Python](https://www.python.org/downloads/windows/) |
 | **Unity Hub 和 Unity 2022.3.22f1** | 在 Unity Hub 中设置有效的许可证，并确认可以用这个版本打开项目。[VRChat 官方的 Unity 安装指南](https://creators.vrchat.com/sdk/upgrade/current-unity-version/) |
 | **VCC 或 ALCOM 以及模型项目** | 使用你平时用的管理工具即可。要处理的项目需要已安装 **VRChat SDK - Avatars**，并且能在 Unity 中打开。[VCC 设置](https://vcc.docs.vrchat.com/guides/getting-started/) · [下载 ALCOM](https://vrc-get.anatawa12.com/alcom/) |
 
@@ -131,8 +153,8 @@ Claude Code 在 **Claude 桌面应用的 Code 标签页** 和终端版中都可�
 
 ## 试一试
 
-1. 打开要改造的 Unity 项目文件夹，也就是包含 `Assets`、`Packages` 和 `ProjectSettings` 的文件夹。在 DSH 中作为工作区打开，在 Claude Code 和 Codex 中作为工作文件夹打开。
-2. 在 DSH 中，把新会话的预设设为 **VRChat Avatar**，模型设为 **DeepSeek V4.1 Flash**，努力程度设为 **MAX**。在 Claude Code 中只需开始新的会话，在 Codex 中只需开始新的线程。
+1. 打开要改造的 Unity 项目文件夹，也就是包含 `Assets`、`Packages` 和 `ProjectSettings` 的文件夹。在 DSH 和 Antigravity 中作为工作区打开，在 Claude Code 和 Codex 中作为工作文件夹打开。
+2. 在 DSH 中，把新会话的预设设为 **VRChat Avatar**，模型设为 **DeepSeek V4.1 Flash**，努力程度设为 **MAX**。在 Claude Code 和 Antigravity 中只需开始新的会话，在 Codex 中只需开始新的线程。
 3. 在聊天中发送下面这句话。这一步只会读取项目的文件。
 
    ```text
@@ -393,6 +415,7 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 - **显示找不到 `claude`。** 按照 [Claude Code 安装说明](https://code.claude.com/docs/en/setup) 中面向 Windows 的步骤安装 `claude` 命令，然后重新打开 PowerShell。
 - **Codex 不使用技能。** 在 Codex 应用的 **Plugins** 中确认已安装 **VRChat Avatar (Unity)**，然后开始新的线程。要更新到最新版本，请运行 `codex plugin marketplace upgrade dsh-vrc-unity-supporter`。
 - **在 Codex 中 Unity 的运行中途停止。** 第一次编译需要几分钟，Unity 可能仍在运行。请在聊天中请求「确认 Unity 是否还在运行」，然后再请求一次。
+- **Antigravity 不使用技能。** 确认 `%USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter\.antigravity-plugin\plugin.json` 存在，并在 Antigravity 的 **Plugins**（Customizations）中确认 **VRChat Avatar (Unity)** 已启用，然后开始新的对话。
 - **找不到项目。** 确认应用中打开的文件夹里有 `Assets` 和 `ProjectSettings`。
 - **显示「Blender was not found」。** 安装 Blender，然后重新打开应用。如果安装在其他位置，请把环境变量 `DSH_BLENDER` 设为 `blender.exe` 的完整路径。
 - **换色时显示「PhotoCraft CLI was not found」。** 安装 PhotoCraft，然后重新打开应用。如果安装在其他位置，请把环境变量 `PHOTOCRAFT_CLI` 设为 `photocraft-cli.exe` 的完整路径。
@@ -405,7 +428,7 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 <details>
 <summary>面向维护者的测试和发布步骤</summary>
 
-在 Windows 上运行 `python -B -m unittest discover -s tests -v`，可以运行读取、服装开关、换色、体型、饰品、Blender 各 CLI 的回归测试（使用假的 Unity、Blender 和 PhotoCraft，因此不需要安装它们）。在装有 Unity 2022.3.22f1 的电脑上，还会运行一个把 `templates/Editor/` 中的辅助脚本按 Unity 的 DLL 编译的测试（没有时跳过）。在 GitHub 上，每次 push 和 PR 时，`.github/workflows/ci.yml` 都会在 Windows 和 Python 3.10 / 3.13 上运行相同的测试和 `verify-package.ps1`。Claude Code 版的清单可以用 `claude plugin validate . --strict` 检查。升级版本时，请让 `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 保持一致（`verify-package.ps1` 会核对）。Codex 版的清单是 `.codex-plugin/plugin.json`，插件市场是 `.agents/plugins/marketplace.json`，入口技能是 `codex/skills/vrc-avatar/`。共享技能在 `skills/` 中，Claude Code 用的入口技能（`claude/skills/vrc-avatar/`）和 Codex 用的入口技能都会引导到所有技能。在 BOOTH 发布的 ZIP，请在提交后用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1` 生成到 `dist/booth/` 中（ZIP 中的说明是 `booth/00_README_JA.txt`，商品页草稿是 `booth/LISTING.md`）。使用自己的 Editor 脚本时，把 `templates/Editor/` 中的辅助脚本放到 `Assets/DSH/Editor/`。`templates/AGENTS.template.md` 是可选的项目备注。
+在 Windows 上运行 `python -B -m unittest discover -s tests -v`，可以运行读取、服装开关、换色、体型、饰品、Blender 各 CLI 的回归测试（使用假的 Unity、Blender 和 PhotoCraft，因此不需要安装它们）。在装有 Unity 2022.3.22f1 的电脑上，还会运行一个把 `templates/Editor/` 中的辅助脚本按 Unity 的 DLL 编译的测试（没有时跳过）。在 GitHub 上，每次 push 和 PR 时，`.github/workflows/ci.yml` 都会在 Windows 和 Python 3.10 / 3.13 上运行相同的测试和 `verify-package.ps1`。Claude Code 版的清单可以用 `claude plugin validate . --strict` 检查。升级版本时，请让 `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 和 `.antigravity-plugin/plugin.json` 保持一致（`verify-package.ps1` 会核对）。Codex 版的清单是 `.codex-plugin/plugin.json`，插件市场是 `.agents/plugins/marketplace.json`，入口技能是 `codex/skills/vrc-avatar/`。Antigravity 版的原生清单是 `.antigravity-plugin/plugin.json`（不要在根目录放 `plugin.json`），入口规则是 `rules/AGENTS.md`。共享技能在 `skills/` 中，Claude Code 用的入口技能（`claude/skills/vrc-avatar/`）、Codex 用的入口技能以及 Antigravity 用的入口规则（`rules/AGENTS.md`）都会引导到所有技能。在 BOOTH 发布的 ZIP，请在提交后用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1` 生成到 `dist/booth/` 中（ZIP 中的说明是 `booth/00_README_JA.txt`，商品页草稿是 `booth/LISTING.md`）。使用自己的 Editor 脚本时，把 `templates/Editor/` 中的辅助脚本放到 `Assets/DSH/Editor/`。`templates/AGENTS.template.md` 是可选的项目备注。
 
 ```powershell
 npm login
