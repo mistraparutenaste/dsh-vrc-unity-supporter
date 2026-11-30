@@ -400,11 +400,11 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 
 ## 测试环境
 
-| 项目 | DSH | Claude Code | Codex |
-| --- | --- | --- | --- |
-| 应用 | DeepSeek Harness Desktop（Windows） | Claude 桌面应用 | Codex 应用 |
-| 模型 | DeepSeek V4.1 Flash（显示为 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 |
-| 努力程度（推理强度） | `MAX` | 中等或以上 | 中等 |
+| 项目 | DSH | Claude Code | Codex | Antigravity |
+| --- | --- | --- | --- | --- |
+| 应用 | DeepSeek Harness Desktop（Windows） | Claude 桌面应用 | Codex 应用 | Antigravity |
+| 模型 | DeepSeek V4.1 Flash（显示为 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 | Hydrogendefault |
+| 努力程度（推理强度） | `MAX` | 中等或以上 | 中等 | — |
 
 其他组合尚未测试。
 

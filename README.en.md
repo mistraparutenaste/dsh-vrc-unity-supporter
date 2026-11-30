@@ -400,11 +400,11 @@ For other changes, put the scene back from the Git restore point. Ask in the cha
 
 ## Tested environment
 
-| Item | DSH | Claude Code | Codex |
-| --- | --- | --- | --- |
-| App | DeepSeek Harness Desktop (Windows) | Claude desktop app | Codex app |
-| Model | DeepSeek V4.1 Flash (shown as `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 |
-| Effort (reasoning strength) | `MAX` | Medium or higher | Medium |
+| Item | DSH | Claude Code | Codex | Antigravity |
+| --- | --- | --- | --- | --- |
+| App | DeepSeek Harness Desktop (Windows) | Claude desktop app | Codex app | Antigravity |
+| Model | DeepSeek V4.1 Flash (shown as `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogendefault |
+| Effort (reasoning strength) | `MAX` | Medium or higher | Medium | — |
 
 Other combinations have not been tested.
 

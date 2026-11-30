@@ -398,11 +398,11 @@ Quest でも使えるようにして。前髪としっぽの揺れは残した�
 
 ## 動作確認環境
 
-| 項目 | DSH | Claude Code | Codex |
-| --- | --- | --- | --- |
-| アプリ | DeepSeek Harness Desktop（Windows） | Claude デスクトップアプリ | Codex アプリ |
-| モデル | DeepSeek V4.1 Flash（画面表示例 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 |
-| エフォート（推論の強さ） | `MAX` | 中以上 | 中 |
+| 項目 | DSH | Claude Code | Codex | Antigravity |
+| --- | --- | --- | --- | --- |
+| アプリ | DeepSeek Harness Desktop（Windows） | Claude デスクトップアプリ | Codex アプリ | Antigravity |
+| モデル | DeepSeek V4.1 Flash（画面表示例 `DeepSeek-V41-Flash`） | Opus 5.5 | sol6.1 | Hydrogendefault |
+| エフォート（推論の強さ） | `MAX` | 中以上 | 中 | — |
 
 上記以外の組み合わせでの動作は確認していません。
 

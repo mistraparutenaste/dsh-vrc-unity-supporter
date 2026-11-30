@@ -400,11 +400,11 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 
 ## 동작 확인 환경
 
-| 항목 | DSH | Claude Code | Codex |
-| --- | --- | --- | --- |
-| 앱 | DeepSeek Harness Desktop(Windows) | Claude 데스크톱 앱 | Codex 앱 |
-| 모델 | DeepSeek V4.1 Flash(화면 표시 예 `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 |
-| 에포트(추론 강도) | `MAX` | 중간 이상 | 중간 |
+| 항목 | DSH | Claude Code | Codex | Antigravity |
+| --- | --- | --- | --- | --- |
+| 앱 | DeepSeek Harness Desktop(Windows) | Claude 데스크톱 앱 | Codex 앱 | Antigravity |
+| 모델 | DeepSeek V4.1 Flash(화면 표시 예 `DeepSeek-V41-Flash`) | Opus 5.5 | sol6.1 | Hydrogendefault |
+| 에포트(추론 강도) | `MAX` | 중간 이상 | 중간 | — |
 
 위 이외의 조합에서의 동작은 확인하지 않았습니다.
 
