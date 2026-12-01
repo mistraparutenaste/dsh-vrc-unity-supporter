@@ -173,10 +173,9 @@ Modular Avatar 1.18.7、Avatar Optimizer 1.9.23）で確認したこと:
 --------------------------------------------------------------------
 
   README.md の「困ったとき」を見てください。
-  不具合の報告は、次のどちらかにお願いします。
-    ・GitHub の Issues
+  不具合の報告は、GitHub の Issues にお願いします。
+    ・GitHub Issues
       https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/issues
-    ・BOOTH のメッセージ
   返信や修正の時期は約束できません。
 
 

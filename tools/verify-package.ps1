@@ -51,7 +51,7 @@ $required = @(
     'installer/setup-core.ps1', 'installer/setup-gui.ps1',
     'installer/setup-ui.xaml', 'installer/setup-locale.json',
     'installer/README.md',
-    'booth/00_README_JA.txt', 'tools/build-booth.ps1'
+    'release/00_README_JA.txt', 'tools/build-release.ps1'
 )
 foreach ($rel in $required) {
     if (-not (Test-Path (Join-Path $root $rel))) { $problems.Add("missing: $rel") }

@@ -8,7 +8,13 @@ The agent answers in Japanese unless you write to it in another language. Write 
 
 ## Installation
 
-### Let the AI agent do it (recommended)
+### Use the Setup GUI (recommended)
+
+Download the latest release ZIP (`dsh-vrc-unity-supporter-*.zip`) from [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest), extract it, and double-click **`setup.cmd`**. The guided setup wizard (Japanese / English) walks you through checking PC prerequisites (with one-click `winget` installation for supported tools), setting up the plugin for your AI apps, running a read-only Unity project check, and copying your first starter prompt.
+
+*Tip: Before extracting, right-click the downloaded ZIP → Properties → check **Unblock** → OK.*
+
+### Let the AI agent do it
 
 Paste the following message into the chat of DSH, Claude Code, Codex or Antigravity and send it. The agent walks you through checking what is missing, installing the plugin and the first check, in order.
 
@@ -428,7 +434,7 @@ Other combinations have not been tested.
 <details>
 <summary>Tests and publishing, for maintainers</summary>
 
-On Windows, `python -B -m unittest discover -s tests -v` runs the regression tests for the read, outfit toggle, color variant, body shape, accessory and Blender CLIs (they use fake Unity, Blender and PhotoCraft, so none of those are needed). On a PC with Unity 2022.3.22f1, a test also compiles the helpers in `templates/Editor/` against Unity's DLLs (skipped elsewhere). On GitHub, `.github/workflows/ci.yml` runs the same tests and `verify-package.ps1` on Windows with Python 3.10 / 3.13 for every push and PR. Check the Claude Code manifest with `claude plugin validate . --strict`. When you bump the version, keep `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `.antigravity-plugin/plugin.json` the same (`verify-package.ps1` compares them). For Codex, the manifest is `.codex-plugin/plugin.json`, the marketplace is `.agents/plugins/marketplace.json`, and the entry skill is `codex/skills/vrc-avatar/`. For Antigravity, the native manifest is `.antigravity-plugin/plugin.json` (never put `plugin.json` at the root) and the entry rules live in `rules/AGENTS.md`. Shared skills are in `skills/`; the Claude Code entry skill (`claude/skills/vrc-avatar/`), the Codex entry skill and the Antigravity entry rules (`rules/AGENTS.md`) all route to every skill. Build the ZIP for BOOTH after committing, with `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`, into `dist/booth/` (the README inside the ZIP is `booth/00_README_JA.txt`, the product page draft is `booth/LISTING.md`). To use your own Editor scripts, place the helpers from `templates/Editor/` in `Assets/DSH/Editor/`. `templates/AGENTS.template.md` is an optional project note.
+On Windows, `python -B -m unittest discover -s tests -v` runs the regression tests for the read, outfit toggle, color variant, body shape, accessory and Blender CLIs (they use fake Unity, Blender and PhotoCraft, so none of those are needed). On a PC with Unity 2022.3.22f1, a test also compiles the helpers in `templates/Editor/` against Unity's DLLs (skipped elsewhere). On GitHub, `.github/workflows/ci.yml` runs the same tests and `verify-package.ps1` on Windows with Python 3.10 / 3.13 for every push and PR. Check the Claude Code manifest with `claude plugin validate . --strict`. When you bump the version, keep `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and `.antigravity-plugin/plugin.json` the same (`verify-package.ps1` compares them). For Codex, the manifest is `.codex-plugin/plugin.json`, the marketplace is `.agents/plugins/marketplace.json`, and the entry skill is `codex/skills/vrc-avatar/`. For Antigravity, the native manifest is `.antigravity-plugin/plugin.json` (never put `plugin.json` at the root) and the entry rules live in `rules/AGENTS.md`. Shared skills are in `skills/`; the Claude Code entry skill (`claude/skills/vrc-avatar/`), the Codex entry skill and the Antigravity entry rules (`rules/AGENTS.md`) all route to every skill. Build the distributable ZIP (for GitHub Releases, etc.) after committing, with `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1`, into `dist/release/` (the README inside the ZIP is `release/00_README_JA.txt`). To use your own Editor scripts, place the helpers from `templates/Editor/` in `Assets/DSH/Editor/`. `templates/AGENTS.template.md` is an optional project note.
 
 ```powershell
 npm login

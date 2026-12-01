@@ -6,11 +6,13 @@
 
 ## 導入方法
 
-### セットアップ GUI を使う（BOOTH ZIP・初心者向け）
+### セットアップ GUI を使う（おすすめ）
 
-リポジトリまたは BOOTH 版 ZIP を展開し、フォルダ直下の **`setup.cmd`** をダブルクリックすると、日本語／英語対応のセットアップウィザードが起動します。画面の案内に沿って、前提ツールのチェック（`winget` 対応ツールはワンクリック導入）、4 つの AI アプリへの導入・更新・削除、Unity プロジェクトの事前確認、最初のプロンプトコピーまで進められます。
+[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) から最新版の ZIP（`dsh-vrc-unity-supporter-*.zip`）をダウンロードして展開し、フォルダ直下の **`setup.cmd`** をダブルクリックします。日本語／英語対応のセットアップウィザードが開き、画面の案内に沿って前提ツールのチェック（`winget` 対応ツールはワンクリック導入）、4 つの AI アプリへの導入・更新・削除、Unity プロジェクトの事前確認、最初のプロンプトコピーまで進められます。
 
-### AI エージェントに任せる（おすすめ）
+※ ZIP を展開する前に、ダウンロードした ZIP を右クリック → プロパティ →「許可する」にチェック → OK を押しておくとスムーズです。
+
+### AI エージェントに任せる
 
 DSH、Claude Code、Codex、Antigravity のどれかのチャットに次の文章をそのまま貼り付けて送ってください。足りないものの確認、プラグインの導入、最初の確認までエージェントが順に案内します。
 
@@ -430,7 +432,7 @@ Quest でも使えるようにして。前髪としっぽの揺れは残した�
 <details>
 <summary>メンテナー向けのテストと公開手順</summary>
 
-Windows で `python -B -m unittest discover -s tests -v` を実行すると、読み取り、衣装トグル、色違い、体型、小物、Blender の CLI の回帰テストを実行できます（Unity・Blender・PhotoCraft は偽物を使うので不要です）。Unity 2022.3.22f1 が入っている PC では、`templates/Editor/` のヘルパーを Unity の DLL に対してコンパイルするテストも動きます（無い PC では skip）。GitHub では push と PR のたびに `.github/workflows/ci.yml` が Windows と Python 3.10 / 3.13 で同じテストと `verify-package.ps1` を回します。Claude Code 版のマニフェストは `claude plugin validate . --strict` で確認できます。版を上げるときは `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`.antigravity-plugin/plugin.json` を揃えます（`verify-package.ps1` が照合します）。Codex 版はマニフェストが `.codex-plugin/plugin.json`、マーケットプレイスが `.agents/plugins/marketplace.json`、入口スキルが `codex/skills/vrc-avatar/` です。Antigravity 版はネイティブマニフェストが `.antigravity-plugin/plugin.json`（ルート直下に `plugin.json` は置かない）、入口ルールが `rules/AGENTS.md` です。共有スキルは `skills/` にあり、Claude Code 用の入口スキル（`claude/skills/vrc-avatar/`）、Codex 用の入口スキル、Antigravity 用の入口ルール（`rules/AGENTS.md`）は、いずれも全スキルへの案内を載せます。BOOTH で配る ZIP は、コミットしてから `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1` で `dist/booth/` に作ります（ZIP の中の説明は `booth/00_README_JA.txt`、商品ページの下書きは `booth/LISTING.md`）。独自の Editor スクリプトを使う場合は `templates/Editor/` のヘルパーを `Assets/DSH/Editor/` に配置します。`templates/AGENTS.template.md` は任意のプロジェクトメモです。
+Windows で `python -B -m unittest discover -s tests -v` を実行すると、読み取り、衣装トグル、色違い、体型、小物、Blender の CLI の回帰テストを実行できます（Unity・Blender・PhotoCraft は偽物を使うので不要です）。Unity 2022.3.22f1 が入っている PC では、`templates/Editor/` のヘルパーを Unity の DLL に対してコンパイルするテストも動きます（無い PC では skip）。GitHub では push と PR のたびに `.github/workflows/ci.yml` が Windows と Python 3.10 / 3.13 で同じテストと `verify-package.ps1` を回します。Claude Code 版のマニフェストは `claude plugin validate . --strict` で確認できます。版を上げるときは `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`.antigravity-plugin/plugin.json` を揃えます（`verify-package.ps1` が照合します）。Codex 版はマニフェストが `.codex-plugin/plugin.json`、マーケットプレイスが `.agents/plugins/marketplace.json`、入口スキルが `codex/skills/vrc-avatar/` です。Antigravity 版はネイティブマニフェストが `.antigravity-plugin/plugin.json`（ルート直下に `plugin.json` は置かない）、入口ルールが `rules/AGENTS.md` です。共有スキルは `skills/` にあり、Claude Code 用の入口スキル（`claude/skills/vrc-avatar/`）、Codex 用の入口スキル、Antigravity 用の入口ルール（`rules/AGENTS.md`）は、いずれも全スキルへの案内を載せます。配布用の ZIP（GitHub Releases 等）は、コミットしてから `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1` で `dist/release/` に作ります（ZIP の中の説明は `release/00_README_JA.txt`）。独自の Editor スクリプトを使う場合は `templates/Editor/` のヘルパーを `Assets/DSH/Editor/` に配置します。`templates/AGENTS.template.md` は任意のプロジェクトメモです。
 
 ```powershell
 npm login

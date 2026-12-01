@@ -8,7 +8,13 @@ AI 에이전트는 기본적으로 일본어로 답합니다. 한국어로 요�
 
 ## 설치 방법
 
-### AI 에이전트에게 맡기기(추천)
+### 셋업 GUI 사용하기(추천)
+
+[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest)에서 최신 ZIP(`dsh-vrc-unity-supporter-*.zip`)을 내려받아 압축을 푼 뒤, 폴더 최상단의 **`setup.cmd`**를 더블 클릭하세요. 일본어/영어 지원 마법사 화면에서 필수 도구 점검(`winget` 지원 도구는 원클릭 설치), 4개 AI 앱에 대한 플러그인 등록·업데이트·삭제, Unity 프로젝트 읽기 전용 사전 점검, 첫 프롬프트 복사까지 순서대로 진행할 수 있습니다.
+
+*팁: 압축을 풀기 전에 내려받은 ZIP을 우클릭 → 속성 → **차단 해제** 체크 → 확인을 누르면 원활하게 실행됩니다.*
+
+### AI 에이전트에게 맡기기
 
 DSH, Claude Code, Codex, Antigravity 중 하나의 채팅에 다음 문장을 그대로 붙여 넣어 보내 주세요. 부족한 것의 확인, 플러그인 설치, 첫 확인까지 에이전트가 순서대로 안내합니다.
 
@@ -428,7 +434,7 @@ Quest에서도 쓸 수 있게 해 줘. 앞머리와 꼬리의 흔들림은 남�
 <details>
 <summary>메인테이너용 테스트와 공개 순서</summary>
 
-Windows에서 `python -B -m unittest discover -s tests -v`를 실행하면 읽기, 의상 토글, 색상 바리에이션, 체형, 소품, Blender CLI의 회귀 테스트를 실행할 수 있습니다(Unity, Blender, PhotoCraft는 가짜를 사용하므로 필요 없습니다). Unity 2022.3.22f1이 설치된 PC에서는 `templates/Editor/`의 헬퍼를 Unity의 DLL로 컴파일하는 테스트도 동작합니다(없는 PC에서는 skip). GitHub에서는 push와 PR마다 `.github/workflows/ci.yml`이 Windows와 Python 3.10 / 3.13에서 같은 테스트와 `verify-package.ps1`을 실행합니다. Claude Code 버전의 매니페스트는 `claude plugin validate . --strict`로 확인할 수 있습니다. 버전을 올릴 때는 `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`을 맞춥니다(`verify-package.ps1`이 대조합니다). Codex 버전은 매니페스트가 `.codex-plugin/plugin.json`, 마켓플레이스가 `.agents/plugins/marketplace.json`, 입구 스킬이 `codex/skills/vrc-avatar/`입니다. Antigravity 버전은 네이티브 매니페스트가 `.antigravity-plugin/plugin.json`(루트에 `plugin.json`을 두지 않음), 입구 규칙이 `rules/AGENTS.md`입니다. 공유 스킬은 `skills/`에 있고, Claude Code용 입구 스킬(`claude/skills/vrc-avatar/`), Codex용 입구 스킬, Antigravity용 입구 규칙(`rules/AGENTS.md`)은 모두 전체 스킬로 안내합니다. BOOTH에서 배포하는 ZIP은 커밋한 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1`로 `dist/booth/`에 만듭니다(ZIP 안의 설명은 `booth/00_README_JA.txt`, 상품 페이지 초안은 `booth/LISTING.md`). 자신의 Editor 스크립트를 사용할 때는 `templates/Editor/`의 헬퍼를 `Assets/DSH/Editor/`에 배치합니다. `templates/AGENTS.template.md`는 선택 사항인 프로젝트 메모입니다.
+Windows에서 `python -B -m unittest discover -s tests -v`를 실행하면 읽기, 의상 토글, 색상 바리에이션, 체형, 소품, Blender CLI의 회귀 테스트를 실행할 수 있습니다(Unity, Blender, PhotoCraft는 가짜를 사용하므로 필요 없습니다). Unity 2022.3.22f1이 설치된 PC에서는 `templates/Editor/`의 헬퍼를 Unity의 DLL로 컴파일하는 테스트도 동작합니다(없는 PC에서는 skip). GitHub에서는 push와 PR마다 `.github/workflows/ci.yml`이 Windows와 Python 3.10 / 3.13에서 같은 테스트와 `verify-package.ps1`을 실행합니다. Claude Code 버전의 매니페스트는 `claude plugin validate . --strict`로 확인할 수 있습니다. 버전을 올릴 때는 `package.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`을 맞춥니다(`verify-package.ps1`이 대조합니다). Codex 버전은 매니페스트가 `.codex-plugin/plugin.json`, 마켓플레이스가 `.agents/plugins/marketplace.json`, 입구 스킬이 `codex/skills/vrc-avatar/`입니다. Antigravity 버전은 네이티브 매니페스트가 `.antigravity-plugin/plugin.json`(루트에 `plugin.json`을 두지 않음), 입구 규칙이 `rules/AGENTS.md`입니다. 공유 스킬은 `skills/`에 있고, Claude Code용 입구 스킬(`claude/skills/vrc-avatar/`), Codex용 입구 스킬, Antigravity용 입구 규칙(`rules/AGENTS.md`)은 모두 전체 스킬로 안내합니다. 배포용 ZIP(GitHub Releases 등)은 커밋한 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1`로 `dist/release/`에 만듭니다(ZIP 안의 설명은 `release/00_README_JA.txt`). 자신의 Editor 스크립트를 사용할 때는 `templates/Editor/`의 헬퍼를 `Assets/DSH/Editor/`에 배치합니다. `templates/AGENTS.template.md`는 선택 사항인 프로젝트 메모입니다.
 
 ```powershell
 npm login

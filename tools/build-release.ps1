@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-  Builds the ZIP that is distributed on BOOTH.
+  Builds the distributable ZIP package for GitHub Releases and direct download.
 
 .DESCRIPTION
-  Copies the files a user needs (the plugin for DSH, Claude Code and Codex, its docs and
-  the DSH installer) into one folder named dsh-vrc-unity-supporter, adds 00_README_JA.txt
-  from booth/ with the version filled in, and zips it as
-  dist/booth/dsh-vrc-unity-supporter-<version>.zip.
+  Copies the files a user needs (the plugin for DSH, Claude Code, Codex and Antigravity,
+  its docs, the setup GUI and the DSH installer) into one folder named
+  dsh-vrc-unity-supporter, adds 00_README_JA.txt from release/ with the version filled in,
+  and zips it as dist/release/dsh-vrc-unity-supporter-<version>.zip.
 
   The folder name carries no version, so a user who replaces the folder in place keeps
   the same marketplace path in Claude Code and Codex.
@@ -15,7 +15,7 @@
   commit. Pass -AllowDirty to build a preview from the working tree.
 
 .EXAMPLE
-  powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1
 #>
 [CmdletBinding()]
 param(
@@ -25,16 +25,16 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $OutDir) { $OutDir = Join-Path $root 'dist\booth' }
+if (-not $OutDir) { $OutDir = Join-Path $root 'dist\release' }
 
-# What a user needs. Tests, CI, maintainer notes and the BOOTH listing stay out.
+# What a user needs. Tests, CI, maintainer notes and local drafts stay out.
 $include = @(
     '.claude-plugin', '.codex-plugin', '.antigravity-plugin', '.agents', 'claude', 'codex', 'rules',
     'skills', 'tools', 'templates', 'installer', 'docs', 'locale',
     'README.md', 'LICENSE', 'THIRD-PARTY.md', 'package.json',
     'cordis.patch.yml', 'icon.svg', 'install.cmd', 'setup.cmd'
 )
-$exclude = @('tools/publish.ps1', 'tools/build-booth.ps1', 'tools/verify-package.ps1')
+$exclude = @('tools/publish.ps1', 'tools/build-release.ps1', 'tools/verify-package.ps1')
 $excludePrefixes = @('docs/superpowers/')
 
 function Invoke-Git {
@@ -46,10 +46,10 @@ function Invoke-Git {
 
 # 1. The package must pass its own checks.
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'verify-package.ps1')
-if ($LASTEXITCODE -ne 0) { throw 'verify-package failed; fix it before building the BOOTH ZIP' }
+if ($LASTEXITCODE -ne 0) { throw 'verify-package failed; fix it before building the release ZIP' }
 
 # 2. The shipped files match a commit, unless this is a preview.
-$dirty = @(Invoke-Git (@('status', '--porcelain', '--') + $include + @('booth/00_README_JA.txt'))) |
+$dirty = @(Invoke-Git (@('status', '--porcelain', '--') + $include + @('release/00_README_JA.txt'))) |
     Where-Object {
         $line = $_.Trim()
         -not (@($excludePrefixes | Where-Object { $line -like "*$_*" }).Count -gt 0)
@@ -70,7 +70,7 @@ $files = @(Invoke-Git (@('ls-files', '-co', '--exclude-standard', '--') + $inclu
         $f = $_
         ($exclude -notcontains $f) -and -not (@($excludePrefixes | Where-Object { $f.StartsWith($_) }).Count -gt 0)
     } | Sort-Object -Unique
-$stage = Join-Path $env:TEMP ("dsh-booth-" + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $env:TEMP ("dsh-release-" + [guid]::NewGuid().ToString('N'))
 $top = Join-Path $stage $name
 try {
     foreach ($rel in $files) {
@@ -81,8 +81,8 @@ try {
         Copy-Item -LiteralPath $source -Destination $target
     }
 
-    # 4. The README for BOOTH users: version filled in, CRLF and a BOM so Notepad shows it right.
-    $readme = Get-Content (Join-Path $root 'booth\00_README_JA.txt') -Raw -Encoding UTF8
+    # 4. The README for ZIP package users: version filled in, CRLF and a BOM so Notepad shows it right.
+    $readme = Get-Content (Join-Path $root 'release\00_README_JA.txt') -Raw -Encoding UTF8
     $readme = ($readme -replace '\{\{VERSION\}\}', $version) -replace "\r?\n", "`r`n"
     [IO.File]::WriteAllText((Join-Path $top '00_README_JA.txt'), $readme, (New-Object Text.UTF8Encoding $true))
 
@@ -105,6 +105,6 @@ try {
 
 $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $size = [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1KB)
-if ($dirty.Count -gt 0) { Write-Host 'build-booth: PREVIEW built from uncommitted changes' -ForegroundColor Yellow }
-Write-Host "build-booth: $zipPath ($size KB, $($files.Count + 1) files)" -ForegroundColor Green
+if ($dirty.Count -gt 0) { Write-Host 'build-release: PREVIEW built from uncommitted changes' -ForegroundColor Yellow }
+Write-Host "build-release: $zipPath ($size KB, $($files.Count + 1) files)" -ForegroundColor Green
 Write-Host "sha256: $hash"

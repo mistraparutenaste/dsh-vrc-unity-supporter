@@ -8,13 +8,13 @@
 
 ## 1. 目的とゴール
 
-BOOTH 配布 ZIP および GitHub リポジトリ利用者が、コマンドライン操作に不慣れでも **ダブルクリックから初回チャット送信まで** を迷わず完了できる、スマホの初期設定（オンボーディング）風スライド型セットアップ GUI を提供する。
+配布 ZIP（GitHub Releases 等）および GitHub リポジトリ利用者が、コマンドライン操作に不慣れでも **ダブルクリックから初回チャット送信まで** を迷わず完了できる、スマホの初期設定（オンボーディング）風スライド型セットアップ GUI を提供する。
 
 ### 成功基準
 1. Python・Git 未導入の Windows 10/11 PC でも、ZIP 展開直後の `setup.cmd` ダブルクリックで即座に GUI が起動する。
 2. 5 つのスライドを横スライドアニメーションで順に進め、環境診断・不足ツール導入（`winget` / 公式リンク）・4 AI アプリへのプラグイン導入/更新/削除・Unity プロジェクト事前確認・初回プロンプトコピーを完結できる。
 3. 日本語・英語を OS 言語から自動判定し、画面上（Slide 1 および上部ヘッダー）でいつでも切り替えられる。
-4. UI 層とロジック層を分離し、ロジック・XAML・ロケールを自動テストで検証でき、`tools/verify-package.ps1` および `tools/build-booth.ps1` の全制約を満たす。
+4. UI 層とロジック層を分離し、ロジック・XAML・ロケールを自動テストで検証でき、`tools/verify-package.ps1` および `tools/build-release.ps1` の全制約を満たす。
 5. 既存の CUI インストーラ（`install.cmd` / `installer/install.ps1` / `installer/uninstall.ps1`）の挙動を壊さない。
 
 ---
@@ -61,7 +61,7 @@ BOOTH 配布 ZIP および GitHub リポジトリ利用者が、コマンドラ�
 ### Slide 3: AI アプリを選んでプラグインを導入（AI Agent Setup）
 - 上部に **導入元の選択**（Claude Code / Codex 向け、ラジオボタン）:
   - **GitHub から導入（おすすめ・自動更新しやすい）**: `mistraparutenaste/vrc-avatar-ai-supporter`
-  - **このフォルダから導入（オフライン / BOOTH ZIP の場所を使用）**: パッケージルートパス
+  - **このフォルダから導入（オフライン / 展開済み ZIP の場所を使用）**: パッケージルートパス
 - 4 つの AI アプリを 2x2（または縦並びカード）で表示。複数アプリへの導入に対応。
 
 | アプリ | 検出方法 | 導入 / 更新 | 削除 | 補足案内 |
@@ -152,14 +152,14 @@ UI とビジネスロジックを厳密に分離し、単一責任のモジュ�
    - コピー時は `.git`, `dist`, `tests`, `node_modules`, `__pycache__`, `docs\superpowers` を除外し、一時フォルダへコピー完了後に既存フォルダと入れ替える。
 2. **DSH 起動中ガード**:
    - 既存の `installer/install.ps1` / `uninstall.ps1` を呼び出す前に `DeepSeek Harness` プロセス起動中を検知した場合、アプリ終了を促すわかりやすいメッセージを表示する。
-3. **BOOTH ZIP の Zone.Identifier（ブロック）対策**:
-   - 起動できた時点で実行自体は通っているが、失敗時や `booth/00_README_JA.txt` には引き続きブロック解除手順と `setup.cmd` の案内を明記する。
+3. **配布 ZIP の Zone.Identifier（ブロック）対策**:
+   - 起動できた時点で実行自体は通っているが、失敗時や `release/00_README_JA.txt` には引き続きブロック解除手順と `setup.cmd` の案内を明記する。
 4. **Unity プロジェクト非破壊**:
    - Slide 4 のプロジェクト診断は完全な読み取り専用とし、`.git` 作成や Editor スクリプト配置は一切行わない。
-5. **パッケージ検証・BOOTH ビルドとの整合**:
+5. **パッケージ検証・リリースビルドとの整合**:
    - `tools/verify-package.ps1` の `$required` に `setup.cmd`, `installer/setup-core.ps1`, `installer/setup-gui.ps1`, `installer/setup-ui.xaml`, `installer/setup-locale.json` を追加する。
-   - `tools/build-booth.ps1` の `$include` に `setup.cmd` を追加し、`$exclude` に `docs/superpowers/*` パターン（内部設計書・実装計画）を除外する処理を追加する。
-   - `booth/00_README_JA.txt` と `README.md` に `setup.cmd`（セットアップ GUI）の起動案内を追記する。
+   - `tools/build-release.ps1` の `$include` に `setup.cmd` を追加し、`$exclude` に `docs/superpowers/*` パターン（内部設計書・実装計画）を除外する処理を追加する。
+   - `release/00_README_JA.txt` と `README.md` に `setup.cmd`（セットアップ GUI）の起動案内を追記する。
 
 ---
 
@@ -179,6 +179,6 @@ UI とビジネスロジックを厳密に分離し、単一責任のモジュ�
    - `Get-SetupStarterPrompts` が日英それぞれでアプリ別手順とプロンプトを返すこと。
 4. **パッケージ整合テスト**:
    - `powershell -NoProfile -ExecutionPolicy Bypass -File tools\verify-package.ps1` が `verify-package: OK` で終了すること。
-   - `tools/build-booth.ps1 -AllowDirty` で生成される ZIP に `setup.cmd` と `installer/setup-*` が含まれ、`docs/superpowers/` が含まれないこと。
+   - `tools/build-release.ps1 -AllowDirty` で生成される ZIP に `setup.cmd` と `installer/setup-*` が含まれ、`docs/superpowers/` が含まれないこと。
 5. **手動スモーク確認**:
    - 実機 Windows で `setup.cmd` を起動し、5 スライドの横スライド遷移、日/英リアルタイム切替、環境チェック、プロジェクト診断、プロンプトコピーの動作を確認する。

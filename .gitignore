@@ -8,5 +8,8 @@ __pycache__/
 Thumbs.db
 *.log
 
-# BOOTH ZIP built by tools/build-booth.ps1
+# Release ZIP built by tools/build-release.ps1
 dist/
+
+# Local store listing draft (kept out of git)
+release/LISTING.md

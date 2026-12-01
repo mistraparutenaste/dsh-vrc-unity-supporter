@@ -8,7 +8,13 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
 
 ## 安装方法
 
-### 交给 AI 代理（推荐）
+### 使用图形化安装向导 GUI（推荐）
+
+从 [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) 下载最新版的 ZIP 压缩包（`dsh-vrc-unity-supporter-*.zip`），解压后双击文件夹根目录下的 **`setup.cmd`**。打开支持日语 / 英语的向导界面后，可按步骤完成环境检查（支持通过 `winget` 一键安装常用工具）、将插件安装或添加到 4 款 AI 应用、对 Unity 项目进行只读预检以及复制首条提示词。
+
+*提示：解压前可右键点击下载的 ZIP → 属性 → 勾选「解除锁定」→ 确定。*
+
+### 交给 AI 代理
 
 把下面这段话原样粘贴到 DSH、Claude Code、Codex 或 Antigravity 的聊天中并发送。AI 代理会依次引导你完成：检查缺少的软件、安装插件、进行第一次检查。
 
@@ -428,7 +434,7 @@ Salt 更新到新版本了，帮我把修改带过去。新版本放在 Assets/D
 <details>
 <summary>面向维护者的测试和发布步骤</summary>
 
-在 Windows 上运行 `python -B -m unittest discover -s tests -v`，可以运行读取、服装开关、换色、体型、饰品、Blender 各 CLI 的回归测试（使用假的 Unity、Blender 和 PhotoCraft，因此不需要安装它们）。在装有 Unity 2022.3.22f1 的电脑上，还会运行一个把 `templates/Editor/` 中的辅助脚本按 Unity 的 DLL 编译的测试（没有时跳过）。在 GitHub 上，每次 push 和 PR 时，`.github/workflows/ci.yml` 都会在 Windows 和 Python 3.10 / 3.13 上运行相同的测试和 `verify-package.ps1`。Claude Code 版的清单可以用 `claude plugin validate . --strict` 检查。升级版本时，请让 `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 和 `.antigravity-plugin/plugin.json` 保持一致（`verify-package.ps1` 会核对）。Codex 版的清单是 `.codex-plugin/plugin.json`，插件市场是 `.agents/plugins/marketplace.json`，入口技能是 `codex/skills/vrc-avatar/`。Antigravity 版的原生清单是 `.antigravity-plugin/plugin.json`（不要在根目录放 `plugin.json`），入口规则是 `rules/AGENTS.md`。共享技能在 `skills/` 中，Claude Code 用的入口技能（`claude/skills/vrc-avatar/`）、Codex 用的入口技能以及 Antigravity 用的入口规则（`rules/AGENTS.md`）都会引导到所有技能。在 BOOTH 发布的 ZIP，请在提交后用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-booth.ps1` 生成到 `dist/booth/` 中（ZIP 中的说明是 `booth/00_README_JA.txt`，商品页草稿是 `booth/LISTING.md`）。使用自己的 Editor 脚本时，把 `templates/Editor/` 中的辅助脚本放到 `Assets/DSH/Editor/`。`templates/AGENTS.template.md` 是可选的项目备注。
+在 Windows 上运行 `python -B -m unittest discover -s tests -v`，可以运行读取、服装开关、换色、体型、饰品、Blender 各 CLI 的回归测试（使用假的 Unity、Blender 和 PhotoCraft，因此不需要安装它们）。在装有 Unity 2022.3.22f1 的电脑上，还会运行一个把 `templates/Editor/` 中的辅助脚本按 Unity 的 DLL 编译的测试（没有时跳过）。在 GitHub 上，每次 push 和 PR 时，`.github/workflows/ci.yml` 都会在 Windows 和 Python 3.10 / 3.13 上运行相同的测试和 `verify-package.ps1`。Claude Code 版的清单可以用 `claude plugin validate . --strict` 检查。升级版本时，请让 `package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 和 `.antigravity-plugin/plugin.json` 保持一致（`verify-package.ps1` 会核对）。Codex 版的清单是 `.codex-plugin/plugin.json`，插件市场是 `.agents/plugins/marketplace.json`，入口技能是 `codex/skills/vrc-avatar/`。Antigravity 版的原生清单是 `.antigravity-plugin/plugin.json`（不要在根目录放 `plugin.json`），入口规则是 `rules/AGENTS.md`。共享技能在 `skills/` 中，Claude Code 用的入口技能（`claude/skills/vrc-avatar/`）、Codex 用的入口技能以及 Antigravity 用的入口规则（`rules/AGENTS.md`）都会引导到所有技能。用于分发的 ZIP（GitHub Releases 等），请在提交后用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1` 生成到 `dist/release/` 中（ZIP 中的说明是 `release/00_README_JA.txt`）。使用自己的 Editor 脚本时，把 `templates/Editor/` 中的辅助脚本放到 `Assets/DSH/Editor/`。`templates/AGENTS.template.md` 是可选的项目备注。
 
 ```powershell
 npm login
