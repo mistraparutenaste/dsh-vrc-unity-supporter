@@ -1,0 +1,286 @@
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+INSTALLER = ROOT / "installer"
+
+
+def run_ps(script: str, env_extra: dict | None = None) -> subprocess.CompletedProcess:
+    import os
+    env = dict(os.environ)
+    if env_extra:
+        env.update(env_extra)
+    wrapped = (
+        "$ErrorActionPreference = 'Stop'\n"
+        "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)\n"
+        + script
+    )
+    return subprocess.run(
+        ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-Command", wrapped],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+
+
+def flatten_keys(obj, prefix=""):
+    keys = {}
+    for k, v in obj.items():
+        full = f"{prefix}.{k}" if prefix else k
+        if isinstance(v, dict):
+            keys.update(flatten_keys(v, full))
+        else:
+            keys[full] = v
+    return keys
+
+
+class SetupGuiTests(unittest.TestCase):
+    def test_locale_file_is_valid_utf8_no_bom_and_has_matching_ja_en_keys(self):
+        locale_path = INSTALLER / "setup-locale.json"
+        self.assertTrue(locale_path.exists(), f"missing {locale_path}")
+        raw = locale_path.read_bytes()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), "JSON must not have UTF-8 BOM")
+        data = json.loads(raw.decode("utf-8"))
+        self.assertIn("ja", data)
+        self.assertIn("en", data)
+        ja_flat = flatten_keys(data["ja"])
+        en_flat = flatten_keys(data["en"])
+        self.assertEqual(set(ja_flat.keys()), set(en_flat.keys()))
+        for key, val in ja_flat.items():
+            self.assertIsInstance(val, str, f"ja.{key} must be string")
+            self.assertTrue(val.strip(), f"ja.{key} must not be empty")
+        for key, val in en_flat.items():
+            self.assertIsInstance(val, str, f"en.{key} must be string")
+            self.assertTrue(val.strip(), f"en.{key} must not be empty")
+
+    def test_package_info_reads_name_and_version(self):
+        pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            f"Get-SetupPackageInfo -PackageRoot '{ROOT}' | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        info = json.loads(res.stdout)
+        self.assertEqual(info["Name"], pkg["name"])
+        self.assertEqual(info["Version"], pkg["version"])
+
+    def test_locale_resolution_falls_back_to_english_for_unknown_language(self):
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            f"$ja = Get-SetupLocale -LocalePath '{INSTALLER / 'setup-locale.json'}' -Language 'ja'\n"
+            f"$en = Get-SetupLocale -LocalePath '{INSTALLER / 'setup-locale.json'}' -Language 'en'\n"
+            f"$fr = Get-SetupLocale -LocalePath '{INSTALLER / 'setup-locale.json'}' -Language 'fr'\n"
+            "@{ ja = $ja.appTitle; en = $en.appTitle; fr = $fr.appTitle } | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertTrue(data["ja"])
+        self.assertEqual(data["fr"], data["en"])
+
+    def test_environment_status_returns_all_expected_tools(self):
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            f"Get-SetupEnvironmentStatus -PackageRoot '{ROOT}' | ConvertTo-Json -Depth 5 -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertIsInstance(data["WingetAvailable"], bool)
+        self.assertIn("StorageFreeGb", data)
+        self.assertIn("EstimatedRequiredGb", data)
+        self.assertGreaterEqual(float(data["StorageFreeGb"]), 0.0)
+        self.assertGreater(float(data["EstimatedRequiredGb"]), 0.0)
+        ids = [item["Id"] for item in data["Tools"]]
+        self.assertEqual(
+            ids,
+            ["git", "python", "unity_hub", "unity_editor", "vpm_client", "blender", "photocraft"],
+        )
+        for item in data["Tools"]:
+            self.assertIn(item["Category"], ("required", "optional"))
+            self.assertIn(item["Status"], ("PASS", "WARN", "FAIL"))
+            self.assertTrue(item["DocsUrl"].startswith("https://"))
+
+    def test_antigravity_install_update_uninstall_and_self_copy_guard(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_agy_") as tmp:
+            target = Path(tmp) / "plugins" / "dsh-vrc-unity-supporter"
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"$before = (Get-SetupAgentStatus -PackageRoot '{ROOT}' -AntigravityTargetDir '{target}') | Where-Object {{ $_.Id -eq 'antigravity' }}\n"
+                f"$inst = Install-SetupPluginForAgent -AgentId 'antigravity' -PackageRoot '{ROOT}' -SourceMode 'local' -AntigravityTargetDir '{target}'\n"
+                f"$after = (Get-SetupAgentStatus -PackageRoot '{ROOT}' -AntigravityTargetDir '{target}') | Where-Object {{ $_.Id -eq 'antigravity' }}\n"
+                f"$selfGuard = Install-SetupPluginForAgent -AgentId 'antigravity' -PackageRoot '{ROOT}' -SourceMode 'local' -AntigravityTargetDir '{ROOT}'\n"
+                f"$uninst = Uninstall-SetupPluginForAgent -AgentId 'antigravity' -PackageRoot '{ROOT}' -AntigravityTargetDir '{target}'\n"
+                f"$final = (Get-SetupAgentStatus -PackageRoot '{ROOT}' -AntigravityTargetDir '{target}') | Where-Object {{ $_.Id -eq 'antigravity' }}\n"
+                "@{\n"
+                "  beforeInstalled = $before.PluginInstalled;\n"
+                "  instSuccess = $inst.Success;\n"
+                "  afterInstalled = $after.PluginInstalled;\n"
+                "  afterVersion = $after.InstalledVersion;\n"
+                "  selfGuardSuccess = $selfGuard.Success;\n"
+                "  uninstSuccess = $uninst.Success;\n"
+                "  finalInstalled = $final.PluginInstalled\n"
+                "} | ConvertTo-Json -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+            self.assertFalse(data["beforeInstalled"])
+            self.assertTrue(data["instSuccess"])
+            self.assertTrue(data["afterInstalled"])
+            self.assertEqual(data["afterVersion"], pkg["version"])
+            self.assertFalse(data["selfGuardSuccess"])
+            self.assertTrue(data["uninstSuccess"])
+            self.assertFalse(data["finalInstalled"])
+            self.assertFalse(target.exists())
+
+    def test_antigravity_install_excludes_dev_and_internal_directories(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_agy_excl_") as tmp:
+            target = Path(tmp) / "dsh-vrc-unity-supporter"
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"$inst = Install-SetupPluginForAgent -AgentId 'antigravity' -PackageRoot '{ROOT}' -SourceMode 'local' -AntigravityTargetDir '{target}'\n"
+                "$inst | ConvertTo-Json -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertTrue((target / ".antigravity-plugin" / "plugin.json").exists())
+            self.assertTrue((target / "rules" / "AGENTS.md").exists())
+            self.assertTrue((target / "skills" / "vrc-first-run" / "SKILL.md").exists())
+            self.assertFalse((target / ".git").exists())
+            self.assertFalse((target / "tests").exists())
+            self.assertFalse((target / "docs" / "superpowers").exists())
+
+    def test_project_status_detects_valid_and_problematic_projects(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_proj_") as tmp:
+            base = Path(tmp)
+            # 1. Invalid folder
+            empty_dir = base / "not_a_project"
+            empty_dir.mkdir()
+
+            # 2. Valid Unity 2022.3.22f1 project
+            good = base / "good_avatar"
+            (good / "Assets").mkdir(parents=True)
+            (good / "ProjectSettings").mkdir(parents=True)
+            (good / "ProjectSettings" / "ProjectVersion.txt").write_text(
+                "m_EditorVersion: 2022.3.22f1\n", encoding="utf-8"
+            )
+            (good / "Packages" / "com.vrchat.avatars").mkdir(parents=True)
+            (good / "Packages" / "com.vrchat.avatars" / "package.json").write_text(
+                json.dumps({"name": "com.vrchat.avatars", "version": "3.7.5"}), encoding="utf-8"
+            )
+            (good / "Packages" / "manifest.json").write_text(
+                json.dumps({
+                    "dependencies": {
+                        "com.vrchat.avatars": "3.7.5",
+                        "nadena.dev.modular-avatar": "1.18.7",
+                    }
+                }),
+                encoding="utf-8",
+            )
+
+            # 3. Problematic project (wrong Unity, overwritten pkg, Assets/lilToon, missing SDK)
+            bad = base / "bad_avatar"
+            (bad / "Assets" / "lilToon").mkdir(parents=True)
+            (bad / "ProjectSettings").mkdir(parents=True)
+            (bad / "ProjectSettings" / "ProjectVersion.txt").write_text(
+                "m_EditorVersion: 6000.0.1f1\n", encoding="utf-8"
+            )
+            (bad / "Packages" / "jp.lilxyzw.lilycalinventory").mkdir(parents=True)
+            (bad / "Packages" / "jp.lilxyzw.lilycalinventory" / "package.json").write_text(
+                json.dumps({"name": "jp.lilxyzw.lilycalinventory", "version": "1.0.0"}), encoding="utf-8"
+            )
+            (bad / "Packages" / "manifest.json").write_text(
+                json.dumps({"dependencies": {"jp.lilxyzw.lilycalinventory": "2.0.0"}}),
+                encoding="utf-8",
+            )
+
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                "@{\n"
+                f"  empty = Get-SetupProjectStatus -ProjectPath '{empty_dir}' -PackageRoot '{ROOT}';\n"
+                f"  good = Get-SetupProjectStatus -ProjectPath '{good}' -PackageRoot '{ROOT}';\n"
+                f"  bad = Get-SetupProjectStatus -ProjectPath '{bad}' -PackageRoot '{ROOT}'\n"
+                "} | ConvertTo-Json -Depth 6 -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+
+            self.assertFalse(data["empty"]["ValidProject"])
+            self.assertTrue(data["good"]["ValidProject"])
+            good_by_key = {c["Key"]: c["Status"] for c in data["good"]["Checks"]}
+            self.assertEqual(good_by_key["unity_version"], "PASS")
+            self.assertEqual(good_by_key["vrchat_sdk"], "PASS")
+            self.assertFalse((good / ".git").exists(), "diagnosis must be read-only")
+            self.assertFalse((good / "Assets" / "DSH").exists(), "diagnosis must be read-only")
+
+            self.assertTrue(data["bad"]["ValidProject"])
+            bad_by_key = {c["Key"]: c["Status"] for c in data["bad"]["Checks"]}
+            self.assertEqual(bad_by_key["unity_version"], "WARN")
+            self.assertEqual(bad_by_key["vrchat_sdk"], "FAIL")
+            self.assertEqual(bad_by_key["package_overwritten"], "FAIL")
+            self.assertEqual(bad_by_key["liltoon_assets"], "WARN")
+
+    def test_starter_prompts_return_localized_steps_and_prompts(self):
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            "@{\n"
+            "  ja = Get-SetupStarterPrompts -Language 'ja' -AgentIds @('claude', 'antigravity', 'dsh') -ProjectPath 'C:\\VRC\\MyAvatar';\n"
+            "  en = Get-SetupStarterPrompts -Language 'en' -AgentIds @('codex', 'dsh')\n"
+            "} | ConvertTo-Json -Depth 6 -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertGreaterEqual(len(data["ja"]["Prompts"]), 3)
+        self.assertGreaterEqual(len(data["en"]["Prompts"]), 3)
+        self.assertTrue(data["ja"]["AiSetupPrompt"])
+        self.assertTrue(data["en"]["AiSetupPrompt"])
+        self.assertEqual(len(data["ja"]["Steps"]), 3)
+        self.assertEqual(len(data["en"]["Steps"]), 3)
+        for step in data["ja"]["Steps"]:
+            self.assertLessEqual(len(step), 55, f"JA step too verbose: {step}")
+        for step in data["en"]["Steps"]:
+            self.assertLessEqual(len(step), 80, f"EN step too verbose: {step}")
+
+    def test_xaml_parses_in_wpf_with_all_five_slides(self):
+        xaml_path = INSTALLER / "setup-ui.xaml"
+        self.assertTrue(xaml_path.exists(), f"missing {xaml_path}")
+        res = run_ps(
+            "Add-Type -AssemblyName PresentationFramework\n"
+            f"$raw = Get-Content -LiteralPath '{xaml_path}' -Raw -Encoding UTF8\n"
+            "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
+            "$names = @('Slide1Welcome','Slide2Env','Slide3Agents','Slide4Project','Slide5Done',\n"
+            "           'ChkAgreeTerms','BtnViewTerms','BtnWelcomeStart',\n"
+            "           'TxtStorageFree','TxtStorageRequired','PanelEnvLeft','PanelEnvRight',\n"
+            "           'TxtAiSetupPromptBox','BtnCopyAiSetupPrompt','ExpDirectInstall','PanelAgentCards',\n"
+            "           'Dot0','Dot1','Dot2','Dot3','Dot4','BtnBack','BtnNext','BtnSkip','BtnToggleLog','LogDrawer')\n"
+            "$removed = @('TxtHeaderTitle','TxtHeaderVersion','TxtProjectReadonly')\n"
+            "$missing = @($names | Where-Object { -not $win.FindName($_) })\n"
+            "$stillPresent = @($removed | Where-Object { $win.FindName($_) })\n"
+            "@{ missing = $missing; stillPresent = $stillPresent } | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["missing"], [], f"missing named controls: {data['missing']}")
+        self.assertEqual(data["stillPresent"], [], f"removed controls still present: {data['stillPresent']}")
+
+    def test_launcher_and_file_encodings_match_repo_rules(self):
+        cmd_path = ROOT / "setup.cmd"
+        self.assertTrue(cmd_path.exists(), "missing setup.cmd")
+        cmd_bytes = cmd_path.read_bytes()
+        self.assertTrue(all(b <= 0x7F for b in cmd_bytes), "setup.cmd must be ASCII-only")
+
+        for ps1_name in ("setup-core.ps1", "setup-gui.ps1"):
+            ps1_path = INSTALLER / ps1_name
+            self.assertTrue(ps1_path.exists(), f"missing {ps1_path}")
+            self.assertTrue(
+                ps1_path.read_bytes().startswith(b"\xef\xbb\xbf"),
+                f"{ps1_name} must have UTF-8 BOM",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

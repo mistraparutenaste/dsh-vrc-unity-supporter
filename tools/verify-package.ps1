@@ -45,9 +45,11 @@ $required = @(
     'templates/Editor/DshQuest.cs', 'tools/unity_quest.py', 'skills/vrc-quest/SKILL.md',
     'templates/Editor/DshInspector.cs', 'tools/unity_inspector.py', 'skills/vrc-inspector/SKILL.md',
     'templates/Editor/DshOptimize.cs', 'tools/unity_optimize.py', 'skills/vrc-optimize/SKILL.md',
-    'install.cmd',
+    'install.cmd', 'setup.cmd',
     'installer/install.cmd', 'installer/install.ps1',
     'installer/uninstall.cmd', 'installer/uninstall.ps1',
+    'installer/setup-core.ps1', 'installer/setup-gui.ps1',
+    'installer/setup-ui.xaml', 'installer/setup-locale.json',
     'installer/README.md',
     'booth/00_README_JA.txt', 'tools/build-booth.ps1'
 )

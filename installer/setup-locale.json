@@ -1,0 +1,236 @@
+{
+  "ja": {
+    "appTitle": "VRChat Avatar (Unity) セットアップ",
+    "nav": {
+      "back": "戻る",
+      "next": "次へ",
+      "skip": "スキップ",
+      "finish": "完了",
+      "logShow": "詳細ログ",
+      "logHide": "ログを閉じる",
+      "openLog": "ログを開く",
+      "stepCounter": "ステップ {0} / {1}"
+    },
+    "steps": {
+      "welcome": "ようこそ",
+      "env": "環境チェック",
+      "agents": "AIにツールを追加",
+      "project": "プロジェクト確認",
+      "done": "準備完了"
+    },
+    "welcome": {
+      "heading": "よ う こ そ",
+      "agreeTerms": "利用規約と免責事項に同意",
+      "viewTerms": "内容を確認",
+      "startButton": "クリックしてはじめる",
+      "termsTitle": "利用規約と免責事項",
+      "termsBody": "【ライセンスと免責事項】\n・本プラグインは MIT ライセンスで無償公開されています。\n・無保証であり、使用によって生じた損害について作者は責任を負いません。\n・改変作業の前に、Unity プロジェクトのバックアップを取ることを強く推奨します。\n\n【AI エージェントと外部サービスについて】\n・本プラグイン自体は無料ですが、利用する AI エージェント（Claude Code / Codex / DeepSeek Harness / Antigravity）のプラン・API 利用料は別途かかります。\n・本プラグインにはアバターや衣装などの素材は含まれません。各素材の利用規約に従ってご利用ください。\n・本ツールは VRChat Inc.、Unity Technologies、各パッケージ作者様とは関係ありません。"
+    },
+    "env": {
+      "heading": "セットアップをはじめましょう",
+      "btnCheck": "PCの環境を確認",
+      "scanning": "PC の環境を確認しています...",
+      "storageFree": "ストレージ容量：{0} GB（{1} 空き）",
+      "storageRequired": "このセットアップでは、約{0}GB使用します。",
+      "storagePending": "ストレージ容量：確認中...",
+      "storageRequiredPending": "このセットアップでは、必要容量を自動計算します。",
+      "btnInstall": "インストール",
+      "btnInstalled": "導入済",
+      "btnOpenSite": "公式サイト",
+      "confirmWingetTitle": "ツールの自動導入",
+      "confirmWingetBody": "{0} を winget でインストールします。\n\n実行コマンド:\nwinget install --id {1} -e\n\n続行しますか？",
+      "installingTool": "{0} をインストールしています...（数分かかる場合があります）",
+      "installOk": "{0} のインストールが完了しました。環境を再チェックします。",
+      "installFail": "{0} のインストールに失敗しました（終了コード: {1}）。詳細ログを確認するか、公式サイトから導入してください。",
+      "manualGuideTitle": "{0} の導入案内",
+      "manualGuideBody": "{0} は公式サイトからインストールしてください。公式サイトをブラウザで開きますか？\n\nURL: {1}",
+      "tools": {
+        "git": "Git For Windows",
+        "python": "Python 3.10以上",
+        "unity_hub": "Unity Hub",
+        "unity_editor": "Unity 2022.3.22f1",
+        "vpm_client": "VCC / ALCOM",
+        "blender": "Blender（任意）",
+        "photocraft": "PhotoCraft（任意）"
+      }
+    },
+    "agents": {
+      "heading": "AIにツールを追加しましょう",
+      "lead": "対応するAIエージェントアプリに、そのまま内容を貼り付けます。",
+      "btnCopy": "コピー",
+      "copied": "コピーしました ✓",
+      "directExpander": "GUI から直接プラグインを導入・更新・削除する（上級者向け）",
+      "sourceLabel": "取得元（Claude Code / Codex 用）:",
+      "sourceGithub": "GitHub から導入（おすすめ）",
+      "sourceLocal": "このフォルダから導入",
+      "refresh": "状態を更新",
+      "btnInstall": "導入する",
+      "btnUpdate": "更新する",
+      "btnUninstall": "削除",
+      "btnDocs": "公式サイト",
+      "confirmUninstallTitle": "プラグインの削除",
+      "confirmUninstallBody": "{0} からプラグイン「VRChat Avatar (Unity)」を削除します。よろしいですか？",
+      "workingInstall": "{0} へプラグインを導入・更新しています...",
+      "workingUninstall": "{0} からプラグインを削除しています...",
+      "statusInstalled": "導入済 (v{0})",
+      "statusInstalledUnknown": "導入済",
+      "statusNotInstalled": "未導入",
+      "statusAppMissing": "アプリ未検出"
+    },
+    "project": {
+      "heading": "Unityプロジェクトを確認しましょう",
+      "subtitle": "改変したいアバターの Unity プロジェクトフォルダを選ぶと、準備状況を読み取り専用でチェックします（スキップ可）。",
+      "btnBrowse": "フォルダを選択",
+      "btnCheck": "チェック実行",
+      "checking": "プロジェクト構成を確認しています...",
+      "emptyHint": "まだプロジェクトが選ばれていません。このステップはスキップできます。",
+      "invalidProject": "Assets または ProjectSettings が見つかりません。Unity プロジェクトのルートフォルダを選んでください。",
+      "summaryFormat": "チェック結果：{0} OK / {1} 注意 / {2} 要対応",
+      "checks": {
+        "unity_version": "Unity バージョン",
+        "unity_editor": "対応 Unity Editor",
+        "vrchat_sdk": "VRChat SDK - Avatars",
+        "vpm_lock": "VPM ロックファイル",
+        "package_overwritten": "パッケージ整合性",
+        "liltoon_assets": "lilToon 配置",
+        "git": "Git 復元地点",
+        "unity_lock": "Unity 起動ロック",
+        "packages": "導入済み改変ツール"
+      }
+    },
+    "done": {
+      "heading": "準備が整いました！",
+      "subtitle": "お使いの AI アプリを開いて、最初の一言を送ってみましょう。",
+      "nextStepsTitle": "次にやること",
+      "promptsTitle": "最初に送るプロンプト",
+      "btnCopyPrompt": "コピー",
+      "copied": "コピーしました ✓",
+      "btnOpenProject": "プロジェクトを開く",
+      "btnOpenGithub": "GitHub ガイドを開く"
+    },
+    "busy": {
+      "working": "処理を実行しています...",
+      "wait": "完了までそのままお待ちください"
+    },
+    "errors": {
+      "genericTitle": "エラー"
+    }
+  },
+  "en": {
+    "appTitle": "VRChat Avatar (Unity) Setup",
+    "nav": {
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip",
+      "finish": "Finish",
+      "logShow": "Log",
+      "logHide": "Hide Log",
+      "openLog": "Open Log",
+      "stepCounter": "Step {0} / {1}"
+    },
+    "steps": {
+      "welcome": "Welcome",
+      "env": "Environment",
+      "agents": "Add to AI",
+      "project": "Unity Project",
+      "done": "Ready"
+    },
+    "welcome": {
+      "heading": "W e l c o m e",
+      "agreeTerms": "I agree to the Terms of Use & Disclaimer",
+      "viewTerms": "Read Terms",
+      "startButton": "Click to Get Started",
+      "termsTitle": "Terms of Use & Disclaimer",
+      "termsBody": "[License & Disclaimer]\n- This plugin is free open-source software under the MIT License.\n- It is provided AS-IS with no warranty; the author is not liable for any damage.\n- Please back up your Unity project before making avatar edits.\n\n[AI Agents & Third Parties]\n- The plugin itself is free, but AI agent plans / API usage (Claude Code, Codex, DeepSeek Harness, Antigravity) are separate.\n- No avatar or outfit assets are included. Follow each asset creator's terms.\n- Not affiliated with VRChat Inc., Unity Technologies, or third-party package authors."
+    },
+    "env": {
+      "heading": "Let's Start Setup",
+      "btnCheck": "Check PC Environment",
+      "scanning": "Checking PC environment...",
+      "storageFree": "Available Storage: {0} GB ({1} free)",
+      "storageRequired": "This setup requires approx. {0} GB.",
+      "storagePending": "Available Storage: checking...",
+      "storageRequiredPending": "Estimating required storage...",
+      "btnInstall": "Install",
+      "btnInstalled": "Installed",
+      "btnOpenSite": "Website",
+      "confirmWingetTitle": "Auto Install via winget",
+      "confirmWingetBody": "Install {0} using winget?\n\nCommand:\nwinget install --id {1} -e\n\nContinue?",
+      "installingTool": "Installing {0}... (may take a few minutes)",
+      "installOk": "{0} installed successfully. Re-checking environment...",
+      "installFail": "Failed to install {0} (exit code: {1}). Check the log or install from the official website.",
+      "manualGuideTitle": "Install {0}",
+      "manualGuideBody": "Please install {0} from its official page. Open the download page in your browser?\n\nURL: {1}",
+      "tools": {
+        "git": "Git For Windows",
+        "python": "Python 3.10+",
+        "unity_hub": "Unity Hub",
+        "unity_editor": "Unity 2022.3.22f1",
+        "vpm_client": "VCC / ALCOM",
+        "blender": "Blender (Optional)",
+        "photocraft": "PhotoCraft (Optional)"
+      }
+    },
+    "agents": {
+      "heading": "Add the Tool to Your AI App",
+      "lead": "Paste this prompt directly into any supported AI agent app:",
+      "btnCopy": "Copy",
+      "copied": "Copied ✓",
+      "directExpander": "Install, update, or remove directly from this GUI (Advanced)",
+      "sourceLabel": "Source (Claude Code / Codex):",
+      "sourceGithub": "From GitHub (Recommended)",
+      "sourceLocal": "From this folder",
+      "refresh": "Refresh",
+      "btnInstall": "Install",
+      "btnUpdate": "Update",
+      "btnUninstall": "Remove",
+      "btnDocs": "Website",
+      "confirmUninstallTitle": "Remove Plugin",
+      "confirmUninstallBody": "Remove \"VRChat Avatar (Unity)\" from {0}?",
+      "workingInstall": "Installing / updating plugin for {0}...",
+      "workingUninstall": "Removing plugin from {0}...",
+      "statusInstalled": "Installed (v{0})",
+      "statusInstalledUnknown": "Installed",
+      "statusNotInstalled": "Not installed",
+      "statusAppMissing": "Not detected"
+    },
+    "project": {
+      "heading": "Check Your Unity Project",
+      "subtitle": "Select your avatar Unity project folder for a read-only preflight check (optional — you can skip).",
+      "btnBrowse": "Browse",
+      "btnCheck": "Run Check",
+      "checking": "Inspecting Unity project...",
+      "emptyHint": "No project selected yet. You can skip this step.",
+      "invalidProject": "Assets or ProjectSettings was not found. Please select the Unity project root folder.",
+      "summaryFormat": "Result: {0} OK / {1} Warnings / {2} Issues",
+      "checks": {
+        "unity_version": "Unity Version",
+        "unity_editor": "Unity Editor",
+        "vrchat_sdk": "VRChat SDK - Avatars",
+        "vpm_lock": "VPM Lock",
+        "package_overwritten": "Package Integrity",
+        "liltoon_assets": "lilToon Check",
+        "git": "Git Backup",
+        "unity_lock": "Unity Lock",
+        "packages": "Avatar Tools"
+      }
+    },
+    "done": {
+      "heading": "You're All Set!",
+      "subtitle": "Open your AI app in the project folder and send your first prompt.",
+      "nextStepsTitle": "Next Steps",
+      "promptsTitle": "Starter Prompts",
+      "btnCopyPrompt": "Copy",
+      "copied": "Copied ✓",
+      "btnOpenProject": "Open Project",
+      "btnOpenGithub": "Open GitHub Guide"
+    },
+    "busy": {
+      "working": "Working...",
+      "wait": "Please wait a moment"
+    },
+    "errors": {
+      "genericTitle": "Error"
+    }
+  }
+}

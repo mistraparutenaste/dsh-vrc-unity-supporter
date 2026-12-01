@@ -32,9 +32,10 @@ $include = @(
     '.claude-plugin', '.codex-plugin', '.antigravity-plugin', '.agents', 'claude', 'codex', 'rules',
     'skills', 'tools', 'templates', 'installer', 'docs', 'locale',
     'README.md', 'LICENSE', 'THIRD-PARTY.md', 'package.json',
-    'cordis.patch.yml', 'icon.svg', 'install.cmd'
+    'cordis.patch.yml', 'icon.svg', 'install.cmd', 'setup.cmd'
 )
 $exclude = @('tools/publish.ps1', 'tools/build-booth.ps1', 'tools/verify-package.ps1')
+$excludePrefixes = @('docs/superpowers/')
 
 function Invoke-Git {
     param([string[]]$Arguments)
@@ -48,7 +49,11 @@ function Invoke-Git {
 if ($LASTEXITCODE -ne 0) { throw 'verify-package failed; fix it before building the BOOTH ZIP' }
 
 # 2. The shipped files match a commit, unless this is a preview.
-$dirty = @(Invoke-Git (@('status', '--porcelain', '--') + $include + @('booth/00_README_JA.txt')))
+$dirty = @(Invoke-Git (@('status', '--porcelain', '--') + $include + @('booth/00_README_JA.txt'))) |
+    Where-Object {
+        $line = $_.Trim()
+        -not (@($excludePrefixes | Where-Object { $line -like "*$_*" }).Count -gt 0)
+    }
 if ($dirty.Count -gt 0 -and -not $AllowDirty) {
     $dirty | ForEach-Object { Write-Host "  $_" }
     throw 'uncommitted changes in shipped files; commit them or pass -AllowDirty for a preview'
@@ -61,7 +66,10 @@ $name = $pkg.name
 # 3. Stage the files: tracked ones plus new, not-ignored ones (so a -AllowDirty preview
 #    includes files that are not committed yet).
 $files = @(Invoke-Git (@('ls-files', '-co', '--exclude-standard', '--') + $include)) |
-    Where-Object { $exclude -notcontains $_ } | Sort-Object -Unique
+    Where-Object {
+        $f = $_
+        ($exclude -notcontains $f) -and -not (@($excludePrefixes | Where-Object { $f.StartsWith($_) }).Count -gt 0)
+    } | Sort-Object -Unique
 $stage = Join-Path $env:TEMP ("dsh-booth-" + [guid]::NewGuid().ToString('N'))
 $top = Join-Path $stage $name
 try {

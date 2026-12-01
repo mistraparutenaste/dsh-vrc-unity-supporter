@@ -1,0 +1,538 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="MainWindow"
+        Title="VRChat Avatar (Unity) Setup"
+        Width="940" Height="670"
+        MinWidth="820" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#C4E9FC"
+        FontFamily="Yu Gothic UI, Meiryo UI, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="BrandBlue" Color="#2A7AC0"/>
+    <SolidColorBrush x:Key="BrandBlueHover" Color="#2164A0"/>
+    <SolidColorBrush x:Key="MutedGrey" Color="#A6A6A6"/>
+    <SolidColorBrush x:Key="MutedGreyHover" Color="#949494"/>
+    <SolidColorBrush x:Key="NavyText" Color="#23374D"/>
+    <SolidColorBrush x:Key="BodyText" Color="#2D3F52"/>
+    <SolidColorBrush x:Key="SubtleText" Color="#476078"/>
+    <SolidColorBrush x:Key="FrostedFill" Color="#E6FFFFFF"/>
+    <SolidColorBrush x:Key="FrostedBorder" Color="#C7E3F6"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="#15803D"/>
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#DCFCE7"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="#B45309"/>
+    <SolidColorBrush x:Key="WarnSoftBrush" Color="#FEF3C7"/>
+    <SolidColorBrush x:Key="DangerBrush" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#FEE2E2"/>
+
+    <DropShadowEffect x:Key="SoftCardShadow" Color="#1E4A73" Opacity="0.10" BlurRadius="14" ShadowDepth="2" Direction="270"/>
+
+    <Style x:Key="AzureButton" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource BrandBlue}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontSize" Value="14.5"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="20,10"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandBlueHover}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource MutedGrey}"/>
+                <Setter Property="Foreground" Value="#F1F5F9"/>
+                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="MutedButton" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource MutedGrey}"/>
+      <Setter Property="Foreground" Value="#1E293B"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="18,9"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource MutedGreyHover}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource MutedGrey}"/>
+                <Setter Property="Foreground" Value="#1E293B"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="GlassButton" TargetType="Button">
+      <Setter Property="Background" Value="#D8FFFFFF"/>
+      <Setter Property="Foreground" Value="{StaticResource NavyText}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="BorderBrush" Value="#B9D9EE"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#F5FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="TextLinkButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource BrandBlue}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="6,2"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#33FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="StepDotButton" TargetType="Button">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="Height" Value="10"/>
+      <Setter Property="Margin" Value="5,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Background" Value="#88FFFFFF"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" CornerRadius="5"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <!-- FULL-BLEED WATERCOLOR SKY & HILLS BACKGROUND -->
+    <Viewbox Stretch="Fill" IsHitTestVisible="False">
+      <Canvas Width="1000" Height="700" ClipToBounds="True">
+        <!-- Base Sky Gradient -->
+        <Rectangle Width="1000" Height="700">
+          <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.85,1">
+              <GradientStop Color="#A2DCFA" Offset="0.0"/>
+              <GradientStop Color="#C9ECFD" Offset="0.32"/>
+              <GradientStop Color="#E8F6FE" Offset="0.62"/>
+              <GradientStop Color="#F6FBFD" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Rectangle.Fill>
+        </Rectangle>
+
+        <!-- Warm Sunlit Right Glow -->
+        <Ellipse Canvas.Left="540" Canvas.Top="110" Width="620" Height="520">
+          <Ellipse.Fill>
+            <RadialGradientBrush Center="0.72,0.48" GradientOrigin="0.72,0.48" RadiusX="0.58" RadiusY="0.58">
+              <GradientStop Color="#E6FFF4D6" Offset="0.0"/>
+              <GradientStop Color="#99FFF8E6" Offset="0.45"/>
+              <GradientStop Color="#00FFF8E6" Offset="1.0"/>
+            </RadialGradientBrush>
+          </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Distant Soft Pale Horizon Mist -->
+        <Path Data="M 0,465 C 240,445 560,445 1000,475 L 1000,700 L 0,700 Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.5">
+              <GradientStop Color="#7AD1EAF8" Offset="0.0"/>
+              <GradientStop Color="#8CE5EBF5" Offset="0.55"/>
+              <GradientStop Color="#66F2F4E3" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+        <!-- Right Sunlit Yellow-Green Meadow Hill (tucked smoothly behind left sky hill) -->
+        <Path Data="M 350,615 C 530,565 715,542 808,496 C 880,458 942,428 1010,418 L 1010,710 L 350,710 Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0.88,0.05" EndPoint="0.15,0.95">
+              <GradientStop Color="#F0E99C" Offset="0.0"/>
+              <GradientStop Color="#BEE3B1" Offset="0.46"/>
+              <GradientStop Color="#8ED0B5" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+        <!-- Left Back Sky-Blue Rolling Hill -->
+        <Path Data="M -10,366 C 145,368 270,442 425,505 C 515,542 605,575 735,618 L 735,710 L -10,710 Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0.1,0" EndPoint="0.8,1">
+              <GradientStop Color="#73C3EE" Offset="0.0"/>
+              <GradientStop Color="#96D5F5" Offset="0.55"/>
+              <GradientStop Color="#B3E0F6" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+        <!-- Left Foreground Cerulean Hill -->
+        <Path Data="M -10,478 C 120,458 245,486 385,545 C 475,582 540,612 605,650 L 605,710 L -10,710 Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0.15,0" EndPoint="0.75,1">
+              <GradientStop Color="#5AB3E5" Offset="0.0"/>
+              <GradientStop Color="#7AC5EE" Offset="0.6"/>
+              <GradientStop Color="#68BBE8" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+
+        <!-- Center-Right Foreground Soft Teal-Green Hill -->
+        <Path Data="M 248,708 C 365,622 485,586 608,582 C 690,579 758,590 792,605 C 845,576 922,566 1010,582 L 1010,710 L 248,710 Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0.1,0.85" EndPoint="0.92,0.15">
+              <GradientStop Color="#58ADAD" Offset="0.0"/>
+              <GradientStop Color="#77BDAA" Offset="0.42"/>
+              <GradientStop Color="#99CDA1" Offset="0.78"/>
+              <GradientStop Color="#80C3AC" Offset="1.0"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+      </Canvas>
+    </Viewbox>
+
+    <!-- MAIN FOREGROUND LAYER -->
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Subtle Floating Top Overlay (Language Switch Only) -->
+      <Grid Grid.Row="0" Margin="24,12,24,0">
+        <Border HorizontalAlignment="Right" Background="#CCFFFFFF" BorderBrush="#99CBE4F6" BorderThickness="1" CornerRadius="14" Padding="3">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="BtnHeaderLangJa" Content="日本語" FontSize="11.5" FontWeight="SemiBold" Padding="11,3" BorderThickness="0" Background="{StaticResource BrandBlue}" Foreground="White" Cursor="Hand">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+            <Button x:Name="BtnHeaderLangEn" Content="EN" FontSize="11.5" FontWeight="SemiBold" Padding="11,3" BorderThickness="0" Background="Transparent" Foreground="{StaticResource SubtleText}" Cursor="Hand">
+              <Button.Template>
+                <ControlTemplate TargetType="Button">
+                  <Border Background="{TemplateBinding Background}" CornerRadius="11" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                </ControlTemplate>
+              </Button.Template>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- SLIDE HOST -->
+      <Grid Grid.Row="1" x:Name="SlideHost" ClipToBounds="True">
+
+        <!-- SLIDE 1: WELCOME (ようこそ.png) -->
+        <Grid x:Name="Slide1Welcome" Visibility="Visible">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="Slide1Transform" X="0"/>
+          </Grid.RenderTransform>
+          <Grid Margin="40,12,40,16">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="1.35*"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="1.55*"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="0.55*"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="1" x:Name="TxtWelcomeHeading" Text="よ う こ そ"
+                       FontSize="54" FontWeight="Bold" Foreground="{StaticResource NavyText}"
+                       HorizontalAlignment="Center" TextAlignment="Center"/>
+
+            <StackPanel Grid.Row="3" HorizontalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                <CheckBox x:Name="ChkAgreeTerms" VerticalAlignment="Center" FontSize="13.5" Foreground="{StaticResource NavyText}" Cursor="Hand" Content="利用規約と免責事項に同意"/>
+                <Button x:Name="BtnViewTerms" Content="内容を確認" Style="{StaticResource TextLinkButton}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <Button x:Name="BtnWelcomeStart" Content="クリックしてはじめる" Style="{StaticResource AzureButton}"
+                      Width="260" Height="46" FontSize="15.5" IsEnabled="False"/>
+            </StackPanel>
+          </Grid>
+        </Grid>
+
+        <!-- SLIDE 2: ENVIRONMENT CHECK (2.png) -->
+        <Grid x:Name="Slide2Env" Visibility="Collapsed">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="Slide2Transform" X="0"/>
+          </Grid.RenderTransform>
+          <ScrollViewer x:Name="ScrollSlide2" VerticalScrollBarVisibility="Auto" Padding="56,16,56,8">
+            <StackPanel>
+              <TextBlock x:Name="TxtEnvHeading" Text="セットアップをはじめましょう"
+                         FontSize="32" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,18"/>
+
+              <Button x:Name="BtnEnvRescan" Content="PCの環境を確認" Style="{StaticResource AzureButton}"
+                      Width="250" Height="44" FontSize="15" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+
+              <StackPanel Margin="6,0,0,34">
+                <TextBlock x:Name="TxtStorageFree" Text="ストレージ容量：確認中..." FontSize="13.5" Foreground="{StaticResource BodyText}" Margin="0,0,0,3"/>
+                <TextBlock x:Name="TxtStorageRequired" Text="このセットアップでは、必要容量を自動計算します。" FontSize="13.5" Foreground="{StaticResource BodyText}"/>
+              </StackPanel>
+
+              <!-- 2-Column Tool Grid (Left 4, Right 3 matching 2.png) -->
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="32"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" x:Name="PanelEnvLeft"/>
+                <StackPanel Grid.Column="2" x:Name="PanelEnvRight"/>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- SLIDE 3: ADD TOOL TO AI (AIにツールを登録.png) -->
+        <Grid x:Name="Slide3Agents" Visibility="Collapsed">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="Slide3Transform" X="0"/>
+          </Grid.RenderTransform>
+          <ScrollViewer x:Name="ScrollSlide3" VerticalScrollBarVisibility="Auto" Padding="56,14,56,8">
+            <StackPanel>
+              <TextBlock x:Name="TxtAgentsHeading" Text="AIにツールを追加しましょう"
+                         FontSize="32" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,12"/>
+
+              <StackPanel Margin="30,0,0,14">
+                <TextBlock x:Name="TxtAgentsLead" Text="対応するAIエージェントアプリに、そのまま内容を貼り付けます。"
+                           FontSize="14.5" Foreground="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                <TextBlock Text="・Claude Code" FontSize="14.5" Foreground="{StaticResource BodyText}" Margin="4,1"/>
+                <TextBlock Text="・Codex" FontSize="14.5" Foreground="{StaticResource BodyText}" Margin="4,1"/>
+                <TextBlock Text="・Antigravity" FontSize="14.5" Foreground="{StaticResource BodyText}" Margin="4,1"/>
+                <TextBlock Text="・DeepSeek Harness" FontSize="14.5" Foreground="{StaticResource BodyText}" Margin="4,1"/>
+              </StackPanel>
+
+              <!-- Frosted Prompt Box -->
+              <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}"
+                      BorderThickness="2.5" CornerRadius="14" Padding="18,12" Effect="{StaticResource SoftCardShadow}" Margin="24,0,24,12">
+                <TextBox x:Name="TxtAiSetupPromptBox" IsReadOnly="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" Height="162"
+                         Background="Transparent" BorderThickness="0"
+                         FontSize="13" Foreground="{StaticResource BodyText}"/>
+              </Border>
+
+              <!-- Copy Status & Copy Button -->
+              <Grid Margin="24,0,24,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtAiCopyHint" Text=""
+                           FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0" TextWrapping="Wrap"/>
+                <Button Grid.Column="1" x:Name="BtnCopyAiSetupPrompt" Content="コピー"
+                        Style="{StaticResource AzureButton}" Width="128" Height="42" FontSize="15"/>
+              </Grid>
+
+              <!-- Optional Collapsible Direct Installer -->
+              <Expander x:Name="ExpDirectInstall" Margin="24,4,24,4" Foreground="{StaticResource NavyText}" FontSize="12.5" FontWeight="SemiBold" IsExpanded="False">
+                <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}" BorderThickness="1.5" CornerRadius="12" Padding="14" Margin="0,8,0,0">
+                  <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock x:Name="TxtAgentsSourceLabel" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource NavyText}" Margin="0,0,0,4"/>
+                        <StackPanel Orientation="Horizontal">
+                          <RadioButton x:Name="RadSourceGithub" IsChecked="True" Margin="0,0,16,0" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                          <RadioButton x:Name="RadSourceLocal" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                      </StackPanel>
+                      <Button Grid.Column="1" x:Name="BtnAgentsRefresh" Content="状態を更新" Style="{StaticResource GlassButton}" Padding="10,5" FontSize="12" VerticalAlignment="Center"/>
+                    </Grid>
+                    <StackPanel x:Name="PanelAgentCards"/>
+                  </StackPanel>
+                </Border>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- SLIDE 4: UNITY PROJECT CHECK -->
+        <Grid x:Name="Slide4Project" Visibility="Collapsed">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="Slide4Transform" X="0"/>
+          </Grid.RenderTransform>
+          <ScrollViewer x:Name="ScrollSlide4" VerticalScrollBarVisibility="Auto" Padding="56,16,56,8">
+            <StackPanel>
+              <TextBlock x:Name="TxtProjectHeading" Text="Unityプロジェクトを確認しましょう"
+                         FontSize="30" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,8"/>
+              <TextBlock x:Name="TxtProjectSubtitle" FontSize="13.5" Foreground="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+              <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}" BorderThickness="2" CornerRadius="12" Padding="14" Effect="{StaticResource SoftCardShadow}" Margin="0,0,0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtProjectPath" FontSize="13.5" Padding="10,8" Background="White" BorderBrush="#CBE4F6" BorderThickness="1.5" VerticalContentAlignment="Center"/>
+                  <Button Grid.Column="1" x:Name="BtnBrowseProject" Content="フォルダを選択" Style="{StaticResource GlassButton}" Margin="8,0,0,0"/>
+                  <Button Grid.Column="2" x:Name="BtnCheckProject" Content="チェック実行" Style="{StaticResource AzureButton}" Padding="16,8" FontSize="13.5" Margin="8,0,0,0"/>
+                </Grid>
+              </Border>
+
+              <TextBlock x:Name="TxtProjectSummary" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource NavyText}" Margin="2,0,0,10" TextWrapping="Wrap"/>
+              <StackPanel x:Name="PanelProjectResults"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- SLIDE 5: DONE -->
+        <Grid x:Name="Slide5Done" Visibility="Collapsed">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="Slide5Transform" X="0"/>
+          </Grid.RenderTransform>
+          <ScrollViewer x:Name="ScrollSlide5" VerticalScrollBarVisibility="Auto" Padding="56,10,56,8">
+            <StackPanel>
+              <TextBlock x:Name="TxtDoneHeading" Text="準備が整いました！"
+                         FontSize="28" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,4"/>
+              <TextBlock x:Name="TxtDoneSubtitle" FontSize="13.5" Foreground="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+              <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}" BorderThickness="2" CornerRadius="14" Padding="16,11" Effect="{StaticResource SoftCardShadow}" Margin="0,0,0,11">
+                <StackPanel>
+                  <TextBlock x:Name="TxtDoneNextTitle" Text="次にやること" FontSize="14" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,6"/>
+                  <StackPanel x:Name="PanelDoneSteps"/>
+                </StackPanel>
+              </Border>
+
+              <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}" BorderThickness="2" CornerRadius="14" Padding="16,11" Effect="{StaticResource SoftCardShadow}" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock x:Name="TxtDonePromptsTitle" Text="最初に送るプロンプト" FontSize="14" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,7"/>
+                  <ComboBox x:Name="CmbStarterPrompts" FontSize="13" Padding="8,5" Margin="0,0,0,8"/>
+                  <TextBox x:Name="TxtStarterPromptPreview" IsReadOnly="True" TextWrapping="Wrap" FontSize="13" Padding="10,8" Background="White" BorderBrush="#CBE4F6" BorderThickness="1.5" Height="46"/>
+                  <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtStarterCopied" VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"/>
+                    <Button Grid.Column="1" x:Name="BtnCopyStarterPrompt" Content="コピー" Style="{StaticResource AzureButton}" Width="116" Height="36" FontSize="13.5"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="BtnOpenProjectFolder" Content="プロジェクトを開く" Style="{StaticResource GlassButton}" Padding="14,6" FontSize="12.5" Margin="0,0,10,0" Visibility="Collapsed"/>
+                <Button x:Name="BtnOpenGithub" Content="GitHub ガイドを開く" Style="{StaticResource GlassButton}" Padding="14,6" FontSize="12.5"/>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
+        <!-- BUSY OVERLAY -->
+        <Border x:Name="BusyOverlay" Visibility="Collapsed" Background="#A6E8F6FE">
+          <Border Background="White" BorderBrush="{StaticResource FrostedBorder}" BorderThickness="2" CornerRadius="14" Padding="28,22" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="360" Effect="{StaticResource SoftCardShadow}">
+            <StackPanel>
+              <TextBlock x:Name="TxtBusyTitle" Text="処理を実行しています..." FontSize="15" FontWeight="Bold" Foreground="{StaticResource NavyText}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+              <ProgressBar IsIndeterminate="True" Height="6" Margin="0,14,0,10" Foreground="{StaticResource BrandBlue}" Background="#DCECF8" BorderThickness="0"/>
+              <TextBlock x:Name="TxtBusyDetail" Text="" FontSize="12" Foreground="{StaticResource SubtleText}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </Border>
+      </Grid>
+
+      <!-- COLLAPSIBLE LOG DRAWER -->
+      <Border Grid.Row="2" x:Name="LogDrawer" Visibility="Collapsed" Background="#E80F172A" BorderBrush="#475569" BorderThickness="0,1,0,0" Padding="18,10">
+        <Grid Height="132">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <Grid Margin="0,0,0,6">
+            <TextBlock x:Name="TxtLogPath" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Button x:Name="BtnOpenLogFile" Content="ログを開く" HorizontalAlignment="Right" Foreground="#E2E8F0" Background="#1E293B" BorderThickness="0" Padding="10,4" FontSize="11" Cursor="Hand"/>
+          </Grid>
+          <TextBox Grid.Row="1" x:Name="TxtLogOutput" IsReadOnly="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                   Background="#020617" Foreground="#E2E8F0" BorderThickness="0" FontFamily="Consolas" FontSize="11.5" Padding="8" TextWrapping="NoWrap"/>
+        </Grid>
+      </Border>
+
+      <!-- FLOATING BOTTOM NAVIGATION BAR (over hills) -->
+      <Grid Grid.Row="3" Margin="26,8,26,18">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnToggleLog" Content="詳細ログ" Style="{StaticResource GlassButton}" Padding="12,6" FontSize="12"/>
+          <Button x:Name="BtnBack" Content="戻る" Style="{StaticResource GlassButton}" Padding="16,6" FontSize="13" Margin="8,0,0,0" Visibility="Collapsed"/>
+        </StackPanel>
+
+        <!-- Progress Dots -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Button x:Name="Dot0" Style="{StaticResource StepDotButton}"/>
+          <Button x:Name="Dot1" Style="{StaticResource StepDotButton}"/>
+          <Button x:Name="Dot2" Style="{StaticResource StepDotButton}"/>
+          <Button x:Name="Dot3" Style="{StaticResource StepDotButton}"/>
+          <Button x:Name="Dot4" Style="{StaticResource StepDotButton}"/>
+        </StackPanel>
+
+        <!-- Skip / Next -->
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnSkip" Content="スキップ" Style="{StaticResource GlassButton}" Padding="16,8" FontSize="13.5" Margin="0,0,10,0" Visibility="Collapsed"/>
+          <Button x:Name="BtnNext" Content="次へ" Style="{StaticResource AzureButton}" Width="126" Height="42" FontSize="15" Visibility="Collapsed"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>
