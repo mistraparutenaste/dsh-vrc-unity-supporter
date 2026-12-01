@@ -281,6 +281,188 @@ class SetupGuiTests(unittest.TestCase):
                 f"{ps1_name} must have UTF-8 BOM",
             )
 
+    def test_bundled_line_seed_jp_font_loads_in_wpf(self):
+        fonts_dir = INSTALLER / "fonts"
+        for name in ("LINESeedJP-Regular.ttf", "LINESeedJP-Bold.ttf", "OFL.txt"):
+            self.assertTrue((fonts_dir / name).exists(), f"missing font asset: {name}")
+        res = run_ps(
+            "Add-Type -AssemblyName PresentationCore\n"
+            f"$uri = ([System.Uri]('{fonts_dir}' + '\\')).AbsoluteUri\n"
+            "$names = @([System.Windows.Media.Fonts]::GetFontFamilies($uri) | ForEach-Object { $_.FamilyNames.Values })\n"
+            "@{ names = $names } | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertIn("LINE Seed JP", data["names"])
+
+    def test_compare_setup_version_handles_semver_prefixes_and_prerelease(self):
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            "@{\n"
+            "  older = Compare-SetupVersion -VersionA '0.23.0' -VersionB '0.24.1';\n"
+            "  equal = Compare-SetupVersion -VersionA '0.24.1' -VersionB '0.24.1';\n"
+            "  newer = Compare-SetupVersion -VersionA '0.25.0' -VersionB '0.24.1';\n"
+            "  numeric = Compare-SetupVersion -VersionA 'v0.9.9' -VersionB '0.10.0';\n"
+            "  preVsRel = Compare-SetupVersion -VersionA '0.24.1-beta.1' -VersionB '0.24.1';\n"
+            "  relVsPre = Compare-SetupVersion -VersionA '0.24.1' -VersionB '0.24.1-rc.1';\n"
+            "  invalid = Compare-SetupVersion -VersionA '' -VersionB '0.24.1'\n"
+            "} | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["older"], -1)
+        self.assertEqual(data["equal"], 0)
+        self.assertEqual(data["newer"], 1)
+        self.assertEqual(data["numeric"], -1)
+        self.assertEqual(data["preVsRel"], -1)
+        self.assertEqual(data["relVsPre"], 1)
+        self.assertIsNone(data["invalid"])
+
+    def test_upgrade_summary_detects_outdated_up_to_date_and_fresh_installs(self):
+        pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        cur_ver = pkg["version"]
+
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_upg_") as tmp:
+            base = Path(tmp)
+
+            # 1. Outdated installs across all 4 agents
+            outdated_agy = base / "old_agy"
+            (outdated_agy / ".antigravity-plugin").mkdir(parents=True)
+            (outdated_agy / ".antigravity-plugin" / "plugin.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.23.0"}),
+                encoding="utf-8",
+            )
+
+            outdated_dsh = base / "old_dsh"
+            (outdated_dsh / "node_modules" / "dsh-vrc-unity-supporter").mkdir(parents=True)
+            (outdated_dsh / "package.json").write_text(
+                json.dumps({"dependencies": {"dsh-vrc-unity-supporter": "0.22.0"}}),
+                encoding="utf-8",
+            )
+            (outdated_dsh / "node_modules" / "dsh-vrc-unity-supporter" / "package.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.22.0"}),
+                encoding="utf-8",
+            )
+
+            outdated_claude_file = base / "old_claude" / "installed_plugins.json"
+            outdated_claude_file.parent.mkdir(parents=True)
+            outdated_claude_file.write_text(
+                json.dumps({
+                    "version": 2,
+                    "plugins": {
+                        "dsh-vrc-unity-supporter@dsh-vrc-unity-supporter": [
+                            {"version": "0.21.0", "installPath": str(base / "old_claude_cache")}
+                        ]
+                    },
+                }),
+                encoding="utf-8",
+            )
+
+            outdated_codex_dir = base / "old_codex"
+            (outdated_codex_dir / "plugins" / "dsh-vrc-unity-supporter" / ".codex-plugin").mkdir(parents=True)
+            (outdated_codex_dir / "plugins" / "dsh-vrc-unity-supporter" / ".codex-plugin" / "plugin.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.20.0"}),
+                encoding="utf-8",
+            )
+
+            # 2. Up-to-date installs (same or newer version)
+            latest_agy = base / "new_agy"
+            (latest_agy / ".antigravity-plugin").mkdir(parents=True)
+            (latest_agy / ".antigravity-plugin" / "plugin.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": cur_ver}),
+                encoding="utf-8",
+            )
+
+            latest_dsh = base / "new_dsh"
+            (latest_dsh / "node_modules" / "dsh-vrc-unity-supporter").mkdir(parents=True)
+            (latest_dsh / "package.json").write_text(
+                json.dumps({"dependencies": {"dsh-vrc-unity-supporter": "99.0.0"}}),
+                encoding="utf-8",
+            )
+            (latest_dsh / "node_modules" / "dsh-vrc-unity-supporter" / "package.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "99.0.0"}),
+                encoding="utf-8",
+            )
+
+            empty_claude_file = base / "empty_claude" / "installed_plugins.json"
+            empty_codex_dir = base / "empty_codex"
+            empty_agy = base / "empty_agy"
+            empty_dsh = base / "empty_dsh"
+
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                "@{\n"
+                f"  outdated = Get-SetupUpgradeSummary -PackageRoot '{ROOT}' -AntigravityTargetDir '{outdated_agy}' -DshProfileDir '{outdated_dsh}' -ClaudePluginsFile '{outdated_claude_file}' -CodexDir '{outdated_codex_dir}';\n"
+                f"  latest = Get-SetupUpgradeSummary -PackageRoot '{ROOT}' -AntigravityTargetDir '{latest_agy}' -DshProfileDir '{latest_dsh}' -ClaudePluginsFile '{empty_claude_file}' -CodexDir '{empty_codex_dir}';\n"
+                f"  fresh = Get-SetupUpgradeSummary -PackageRoot '{ROOT}' -AntigravityTargetDir '{empty_agy}' -DshProfileDir '{empty_dsh}' -ClaudePluginsFile '{empty_claude_file}' -CodexDir '{empty_codex_dir}'\n"
+                "} | ConvertTo-Json -Depth 6 -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+
+            out = data["outdated"]
+            self.assertTrue(out["HasOutdated"])
+            self.assertEqual(out["CurrentVersion"], cur_ver)
+            by_id = {a["Id"]: a for a in out["Agents"]}
+            self.assertEqual(by_id["antigravity"]["InstalledVersion"], "0.23.0")
+            self.assertEqual(by_id["dsh"]["InstalledVersion"], "0.22.0")
+            self.assertEqual(by_id["claude"]["InstalledVersion"], "0.21.0")
+            self.assertEqual(by_id["codex"]["InstalledVersion"], "0.20.0")
+            for aid in ("antigravity", "dsh", "claude", "codex"):
+                self.assertTrue(by_id[aid]["PluginInstalled"], f"{aid} should be installed")
+                self.assertTrue(by_id[aid]["NeedsUpdate"], f"{aid} should need update")
+                self.assertEqual(by_id[aid]["TargetVersion"], cur_ver)
+            outdated_ids = {a["Id"] for a in out["OutdatedAgents"]}
+            self.assertEqual(outdated_ids, {"antigravity", "dsh", "claude", "codex"})
+
+            self.assertFalse(data["latest"]["HasOutdated"])
+            self.assertEqual(len(data["latest"]["OutdatedAgents"]), 0)
+
+            self.assertFalse(data["fresh"]["HasOutdated"])
+            self.assertEqual(len(data["fresh"]["OutdatedAgents"]), 0)
+
+    def test_upgrade_prompt_returns_localized_prompt_with_target_and_outdated_agents(self):
+        res = run_ps(
+            f". '{INSTALLER / 'setup-core.ps1'}'\n"
+            "$agents = @(\n"
+            "  [pscustomobject]@{ Id = 'antigravity'; DisplayName = 'Antigravity'; InstalledVersion = '0.23.0' },\n"
+            "  [pscustomobject]@{ Id = 'claude'; DisplayName = 'Claude Code'; InstalledVersion = '0.21.0' }\n"
+            ")\n"
+            "@{\n"
+            "  ja = Get-SetupUpgradePrompt -Language 'ja' -TargetVersion '0.24.1' -OutdatedAgents $agents;\n"
+            "  en = Get-SetupUpgradePrompt -Language 'en' -TargetVersion '0.24.1' -OutdatedAgents $agents\n"
+            "} | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        for lang in ("ja", "en"):
+            text = data[lang]
+            self.assertIn("0.24.1", text)
+            self.assertIn("Antigravity", text)
+            self.assertIn("0.23.0", text)
+            self.assertIn("Claude Code", text)
+            self.assertIn("0.21.0", text)
+        self.assertNotEqual(data["ja"], data["en"])
+
+    def test_xaml_contains_upgrade_slide_controls(self):
+        xaml_path = INSTALLER / "setup-ui.xaml"
+        res = run_ps(
+            "Add-Type -AssemblyName PresentationFramework\n"
+            f"$raw = Get-Content -LiteralPath '{xaml_path}' -Raw -Encoding UTF8\n"
+            "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
+            "$names = @('SlideUpgrade','SlideUpgradeTransform','ScrollSlideUpgrade',\n"
+            "           'TxtUpgradeHeading','TxtUpgradeSubtitle','PanelUpgradeAgents',\n"
+            "           'PanelUpgradeSource','RadUpgradeSourceGithub','RadUpgradeSourceLocal',\n"
+            "           'BtnUpgradeAll','BtnUpgradeRefresh','BtnUpgradeToNormal','BtnUpgradeClose',\n"
+            "           'ExpUpgradePrompt','TxtUpgradePromptBox','BtnCopyUpgradePrompt','TxtUpgradeCopyHint',\n"
+            "           'PanelNavDots')\n"
+            "$missing = @($names | Where-Object { -not $win.FindName($_) })\n"
+            "@{ missing = $missing } | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["missing"], [], f"missing upgrade controls: {data['missing']}")
+
 
 if __name__ == "__main__":
     unittest.main()

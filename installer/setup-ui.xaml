@@ -6,7 +6,7 @@
         MinWidth="820" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="#C4E9FC"
-        FontFamily="Yu Gothic UI, Meiryo UI, Segoe UI"
+        FontFamily="LINE Seed JP, Yu Gothic UI, Meiryo UI, Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
   <Window.Resources>
@@ -277,6 +277,75 @@
       <!-- SLIDE HOST -->
       <Grid Grid.Row="1" x:Name="SlideHost" ClipToBounds="True">
 
+        <!-- UPGRADE VIEW (shown on launch when an older plugin version is already installed) -->
+        <Grid x:Name="SlideUpgrade" Visibility="Collapsed">
+          <Grid.RenderTransform>
+            <TranslateTransform x:Name="SlideUpgradeTransform" X="0"/>
+          </Grid.RenderTransform>
+          <ScrollViewer x:Name="ScrollSlideUpgrade" VerticalScrollBarVisibility="Auto" Padding="56,14,56,8">
+            <StackPanel>
+              <TextBlock x:Name="TxtUpgradeHeading" Text="新しいバージョンがあります"
+                         FontSize="30" FontWeight="Bold" Foreground="{StaticResource NavyText}" Margin="0,0,0,6"/>
+              <TextBlock x:Name="TxtUpgradeSubtitle" FontSize="14" Foreground="{StaticResource BodyText}"
+                         TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+              <!-- Primary Upgrade Actions -->
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <Button x:Name="BtnUpgradeAll" Content="まとめてアップデート" Style="{StaticResource AzureButton}"
+                        Height="42" Padding="22,8" FontSize="14.5" Margin="0,0,10,0"/>
+                <Button x:Name="BtnUpgradeClose" Content="完了して閉じる" Style="{StaticResource AzureButton}"
+                        Height="42" Padding="22,8" FontSize="14.5" Margin="0,0,10,0" Visibility="Collapsed"/>
+                <Button x:Name="BtnUpgradeRefresh" Content="再チェック" Style="{StaticResource GlassButton}"
+                        Height="42" Padding="16,8" FontSize="13.5" Margin="0,0,12,0"/>
+                <Button x:Name="BtnUpgradeToNormal" Content="通常のセットアップ画面へ進む" Style="{StaticResource TextLinkButton}"
+                        FontSize="13" VerticalAlignment="Center"/>
+              </StackPanel>
+
+              <!-- Optional Source Selector (shown only when Claude Code / Codex is outdated) -->
+              <Border x:Name="PanelUpgradeSource" Visibility="Collapsed"
+                      Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}"
+                      BorderThickness="1.5" CornerRadius="10" Padding="14,8" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtUpgradeSourceLabel" FontSize="12.5" FontWeight="SemiBold"
+                             Foreground="{StaticResource NavyText}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                  <RadioButton x:Name="RadUpgradeSourceGithub" GroupName="UpgradeSource" IsChecked="True"
+                               Margin="0,0,16,0" FontSize="12.5" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                  <RadioButton x:Name="RadUpgradeSourceLocal" GroupName="UpgradeSource"
+                               FontSize="12.5" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                </StackPanel>
+              </Border>
+
+              <!-- Detected Installed / Outdated Agent Cards -->
+              <StackPanel x:Name="PanelUpgradeAgents" Margin="0,0,0,10"/>
+
+              <!-- Collapsible AI Update Prompt -->
+              <Expander x:Name="ExpUpgradePrompt" Margin="0,4,0,4" Foreground="{StaticResource NavyText}"
+                        FontSize="12.5" FontWeight="SemiBold" IsExpanded="False">
+                <Border Background="{StaticResource FrostedFill}" BorderBrush="{StaticResource FrostedBorder}"
+                        BorderThickness="1.5" CornerRadius="12" Padding="14,10" Margin="0,8,0,0">
+                  <StackPanel>
+                    <TextBox x:Name="TxtUpgradePromptBox" IsReadOnly="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" Height="118"
+                             Background="White" BorderBrush="#CBE4F6" BorderThickness="1.5" Padding="10,8"
+                             FontSize="12.5" Foreground="{StaticResource BodyText}"/>
+                    <Grid Margin="0,8,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock x:Name="TxtUpgradeCopyHint" Text=""
+                                 FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"
+                                 HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <Button Grid.Column="1" x:Name="BtnCopyUpgradePrompt" Content="コピー"
+                              Style="{StaticResource AzureButton}" Width="116" Height="36" FontSize="13.5"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+
         <!-- SLIDE 1: WELCOME (ようこそ.png) -->
         <Grid x:Name="Slide1Welcome" Visibility="Visible">
           <Grid.RenderTransform>
@@ -391,8 +460,8 @@
                       <StackPanel>
                         <TextBlock x:Name="TxtAgentsSourceLabel" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource NavyText}" Margin="0,0,0,4"/>
                         <StackPanel Orientation="Horizontal">
-                          <RadioButton x:Name="RadSourceGithub" IsChecked="True" Margin="0,0,16,0" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
-                          <RadioButton x:Name="RadSourceLocal" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                          <RadioButton x:Name="RadSourceGithub" GroupName="DirectInstallSource" IsChecked="True" Margin="0,0,16,0" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
+                          <RadioButton x:Name="RadSourceLocal" GroupName="DirectInstallSource" FontSize="12" FontWeight="Normal" Foreground="{StaticResource BodyText}" VerticalContentAlignment="Center"/>
                         </StackPanel>
                       </StackPanel>
                       <Button Grid.Column="1" x:Name="BtnAgentsRefresh" Content="状態を更新" Style="{StaticResource GlassButton}" Padding="10,5" FontSize="12" VerticalAlignment="Center"/>
@@ -519,7 +588,7 @@
         </StackPanel>
 
         <!-- Progress Dots -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Grid.Column="1" x:Name="PanelNavDots" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Button x:Name="Dot0" Style="{StaticResource StepDotButton}"/>
           <Button x:Name="Dot1" Style="{StaticResource StepDotButton}"/>
           <Button x:Name="Dot2" Style="{StaticResource StepDotButton}"/>

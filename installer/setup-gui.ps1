@@ -7,7 +7,8 @@ param(
     [ValidateSet('', 'ja', 'en')]
     [string]$Language = '',
     [switch]$TestExitAfterLoad,
-    [string]$RenderScreenshotsTo = ''
+    [string]$RenderScreenshotsTo = '',
+    [switch]$ForceUpgradePreview
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,6 +51,16 @@ $pkgInfo = Get-SetupPackageInfo -PackageRoot $packageRoot
 $initialLang = if ($Language) { $Language } else { Resolve-SetupDefaultLanguage }
 $xamlRaw = Get-Content -LiteralPath $xamlPath -Raw -Encoding UTF8
 $window = [Windows.Markup.XamlReader]::Parse($xamlRaw)
+
+$fontsDir = Join-Path $scriptDir 'fonts'
+if (Test-Path -LiteralPath (Join-Path $fontsDir 'LINESeedJP-Regular.ttf') -PathType Leaf) {
+    try {
+        $fontsUri = ([System.Uri]((Resolve-Path -LiteralPath $fontsDir).Path.TrimEnd('\') + '\')).AbsoluteUri
+        $window.FontFamily = New-Object System.Windows.Media.FontFamily("$fontsUri#LINE Seed JP, Yu Gothic UI, Meiryo UI, Segoe UI")
+    } catch {
+        Write-SetupLogFile "Font load fallback: $($_.Exception.Message)"
+    }
+}
 
 function Find-Ui {
     param([string]$Name)
@@ -106,21 +117,23 @@ $dots = @(
 )
 
 $state = @{
-    Lang          = $initialLang
-    Locale        = Get-SetupLocale -LocalePath $localePath -Language $initialLang
-    CurrentSlide  = 0
-    TermsAgreed   = $false
-    EnvStatus     = $null
-    AgentStatus   = $null
-    ProjectStatus = $null
-    ProjectPath   = ''
-    StarterData   = $null
-    Busy          = $false
-    LogOpen       = $false
-    WorkerPs      = $null
-    WorkerHandle  = $null
-    WorkerDone    = $null
-    LogQueue      = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
+    Lang           = $initialLang
+    Locale         = Get-SetupLocale -LocalePath $localePath -Language $initialLang
+    CurrentSlide   = 0
+    UpgradeMode    = $false
+    UpgradeSummary = $null
+    TermsAgreed    = $false
+    EnvStatus      = $null
+    AgentStatus    = $null
+    ProjectStatus  = $null
+    ProjectPath    = ''
+    StarterData    = $null
+    Busy           = $false
+    LogOpen        = $false
+    WorkerPs       = $null
+    WorkerHandle   = $null
+    WorkerDone     = $null
+    LogQueue       = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
 }
 
 function Append-Log {
@@ -165,6 +178,14 @@ function Set-BusyState {
     (Find-Ui 'BtnNext').IsEnabled = (-not $IsBusy)
     (Find-Ui 'BtnSkip').IsEnabled = (-not $IsBusy)
     (Find-Ui 'BtnWelcomeStart').IsEnabled = (-not $IsBusy) -and $state.TermsAgreed
+    (Find-Ui 'BtnUpgradeRefresh').IsEnabled = (-not $IsBusy)
+    (Find-Ui 'BtnUpgradeToNormal').IsEnabled = (-not $IsBusy)
+    (Find-Ui 'BtnUpgradeClose').IsEnabled = (-not $IsBusy)
+    $hasAutoOutdated = $false
+    if ($state.UpgradeSummary -and $state.UpgradeSummary.HasOutdated) {
+        $hasAutoOutdated = (@($state.UpgradeSummary.OutdatedAgents | Where-Object { $_.CanInstall }).Count -gt 0)
+    }
+    (Find-Ui 'BtnUpgradeAll').IsEnabled = (-not $IsBusy) -and $hasAutoOutdated
     foreach ($d in $dots) { $d.IsEnabled = (-not $IsBusy) }
 }
 
@@ -453,8 +474,13 @@ function Render-AgentCards {
         $topRow.Children.Add($nameTb) | Out-Null
 
         if ($agent.PluginInstalled) {
-            $badgeText = if ($agent.InstalledVersion) { $L.agents.statusInstalled -f $agent.InstalledVersion } else { $L.agents.statusInstalledUnknown }
-            $topRow.Children.Add((New-StatusBadge -Text $badgeText -Status 'PASS')) | Out-Null
+            if ($agent.PSObject.Properties.Name -contains 'NeedsUpdate' -and $agent.NeedsUpdate) {
+                $badgeText = $L.upgrade.statusOutdated -f $agent.InstalledVersion, $agent.TargetVersion
+                $topRow.Children.Add((New-StatusBadge -Text $badgeText -Status 'WARN')) | Out-Null
+            } else {
+                $badgeText = if ($agent.InstalledVersion) { $L.agents.statusInstalled -f $agent.InstalledVersion } else { $L.agents.statusInstalledUnknown }
+                $topRow.Children.Add((New-StatusBadge -Text $badgeText -Status 'PASS')) | Out-Null
+            }
         } elseif ($agent.AppDetected) {
             $topRow.Children.Add((New-StatusBadge -Text $L.agents.statusNotInstalled -Status 'INFO')) | Out-Null
         } else {
@@ -684,8 +710,256 @@ function Render-DoneSlide {
     (Find-Ui 'TxtStarterCopied').Text = ''
 }
 
+function New-UpgradePreviewSummary {
+    $curVer = $pkgInfo.Version
+    $mockAgents = @(
+        [pscustomobject]@{
+            Id = 'antigravity'; DisplayName = 'Antigravity'; AppDetected = $true; PluginInstalled = $true
+            InstalledVersion = '0.23.0'; TargetVersion = $curVer; NeedsUpdate = $true
+            CanInstall = $true; CanUninstall = $true
+            Detail = (Join-Path $env:USERPROFILE '.gemini\config\plugins\dsh-vrc-unity-supporter')
+            DocsUrl = 'https://antigravity.google/'
+        },
+        [pscustomobject]@{
+            Id = 'dsh'; DisplayName = 'DeepSeek Harness'; AppDetected = $true; PluginInstalled = $true
+            InstalledVersion = '0.22.0'; TargetVersion = $curVer; NeedsUpdate = $true
+            CanInstall = $true; CanUninstall = $true
+            Detail = (Join-Path $env:LOCALAPPDATA 'Programs\DeepSeek Harness')
+            DocsUrl = 'https://www.deepseek.com/en/harness/'
+        },
+        [pscustomobject]@{
+            Id = 'claude'; DisplayName = 'Claude Code'; AppDetected = $true; PluginInstalled = $true
+            InstalledVersion = $curVer; TargetVersion = $curVer; NeedsUpdate = $false
+            CanInstall = $true; CanUninstall = $true
+            Detail = 'claude'
+            DocsUrl = 'https://code.claude.com/docs/en/setup'
+        }
+    )
+    $outdated = @($mockAgents | Where-Object { $_.NeedsUpdate })
+    return [pscustomobject]@{
+        CurrentVersion  = $curVer
+        HasOutdated     = ($outdated.Count -gt 0)
+        HasAnyInstalled = $true
+        OutdatedAgents  = $outdated
+        InstalledAgents = $mockAgents
+        Agents          = $mockAgents
+    }
+}
+
+function Render-UpgradeSlide {
+    $L = $state.Locale
+    $U = $L.upgrade
+    $summary = $state.UpgradeSummary
+    $targetVer = if ($summary -and $summary.CurrentVersion) { $summary.CurrentVersion } else { $pkgInfo.Version }
+    $hasOutdated = [bool]($summary -and $summary.HasOutdated)
+
+    (Find-Ui 'TxtUpgradeHeading').Text = if ($hasOutdated) { $U.heading } else { $U.headingDone }
+    (Find-Ui 'TxtUpgradeSubtitle').Text = if ($hasOutdated) { ($U.subtitle -f $targetVer) } else { ($U.subtitleDone -f $targetVer) }
+    (Find-Ui 'BtnUpgradeAll').Content = $U.btnUpdateAll
+    (Find-Ui 'BtnUpgradeClose').Content = $U.btnClose
+    (Find-Ui 'BtnUpgradeRefresh').Content = $U.btnRefresh
+    (Find-Ui 'BtnUpgradeToNormal').Content = $U.btnToNormal
+    (Find-Ui 'ExpUpgradePrompt').Header = $U.promptExpander
+    (Find-Ui 'BtnCopyUpgradePrompt').Content = $U.btnCopyPrompt
+    (Find-Ui 'TxtUpgradeCopyHint').Text = ''
+    (Find-Ui 'TxtUpgradeSourceLabel').Text = $U.sourceLabel
+    (Find-Ui 'RadUpgradeSourceGithub').Content = $U.sourceGithub
+    (Find-Ui 'RadUpgradeSourceLocal').Content = $U.sourceLocal
+
+    $outdatedList = if ($summary -and $summary.OutdatedAgents) { @($summary.OutdatedAgents) } else { @() }
+    $autoOutdated = @($outdatedList | Where-Object { $_.CanInstall })
+    $needsSourceSelector = (@($autoOutdated | Where-Object { $_.Id -eq 'claude' -or $_.Id -eq 'codex' }).Count -gt 0)
+    (Find-Ui 'PanelUpgradeSource').Visibility = if ($hasOutdated -and $needsSourceSelector) { 'Visible' } else { 'Collapsed' }
+
+    if ($hasOutdated) {
+        (Find-Ui 'BtnUpgradeAll').Visibility = 'Visible'
+        (Find-Ui 'BtnUpgradeAll').IsEnabled = (-not $state.Busy) -and ($autoOutdated.Count -gt 0)
+        (Find-Ui 'BtnUpgradeClose').Visibility = 'Collapsed'
+        if ($autoOutdated.Count -eq 0) {
+            (Find-Ui 'ExpUpgradePrompt').IsExpanded = $true
+        }
+    } else {
+        (Find-Ui 'BtnUpgradeAll').Visibility = 'Collapsed'
+        (Find-Ui 'BtnUpgradeClose').Visibility = 'Visible'
+        (Find-Ui 'BtnUpgradeClose').IsEnabled = (-not $state.Busy)
+    }
+
+    $panel = Find-Ui 'PanelUpgradeAgents'
+    $panel.Children.Clear()
+
+    $displayAgents = @()
+    if ($summary -and $summary.InstalledAgents) {
+        $displayAgents = @($summary.InstalledAgents | Sort-Object -Property @{ Expression = { -not $_.NeedsUpdate } }, DisplayName)
+    }
+
+    foreach ($ag in $displayAgents) {
+        $card = New-Object System.Windows.Controls.Border
+        $card.Background = $brushes.Frosted
+        $card.BorderBrush = if ($ag.NeedsUpdate) { $brushes.Warn } else { $brushes.Success }
+        $card.BorderThickness = New-Object System.Windows.Thickness(1.5)
+        $card.CornerRadius = New-Object System.Windows.CornerRadius(11)
+        $card.Padding = New-Object System.Windows.Thickness(16, 11, 16, 11)
+        $card.Margin = New-Object System.Windows.Thickness(0, 0, 0, 9)
+        $card.Effect = $window.FindResource('SoftCardShadow')
+
+        $grid = New-Object System.Windows.Controls.Grid
+        $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+        $c2 = New-Object System.Windows.Controls.ColumnDefinition; $c2.Width = [System.Windows.GridLength]::Auto
+        $grid.ColumnDefinitions.Add($c1)
+        $grid.ColumnDefinitions.Add($c2)
+
+        $left = New-Object System.Windows.Controls.StackPanel
+        $topRow = New-Object System.Windows.Controls.StackPanel
+        $topRow.Orientation = 'Horizontal'
+
+        $nameTb = New-Object System.Windows.Controls.TextBlock
+        $nameTb.Text = $ag.DisplayName
+        $nameTb.FontSize = 14.5
+        $nameTb.FontWeight = 'Bold'
+        $nameTb.Foreground = $brushes.NavyText
+        $nameTb.VerticalAlignment = 'Center'
+        $nameTb.Margin = New-Object System.Windows.Thickness(0, 0, 10, 0)
+        $topRow.Children.Add($nameTb) | Out-Null
+
+        if ($ag.NeedsUpdate) {
+            $badgeText = $U.statusOutdated -f $ag.InstalledVersion, $targetVer
+            $topRow.Children.Add((New-StatusBadge -Text $badgeText -Status 'WARN')) | Out-Null
+        } else {
+            $verShow = if ($ag.InstalledVersion) { $ag.InstalledVersion } else { $targetVer }
+            $badgeText = $U.statusUpToDate -f $verShow
+            $topRow.Children.Add((New-StatusBadge -Text $badgeText -Status 'PASS')) | Out-Null
+        }
+        $left.Children.Add($topRow) | Out-Null
+
+        $detailTb = New-Object System.Windows.Controls.TextBlock
+        $detailTb.Text = if ($ag.NeedsUpdate -and -not $ag.CanInstall) { $U.noAutoHint } else { $ag.Detail }
+        $detailTb.FontSize = 11.5
+        $detailTb.Foreground = if ($ag.NeedsUpdate -and -not $ag.CanInstall) { $brushes.Warn } else { $brushes.SubtleText }
+        $detailTb.Margin = New-Object System.Windows.Thickness(0, 4, 12, 0)
+        $detailTb.TextTrimming = 'CharacterEllipsis'
+        $detailTb.TextWrapping = if ($ag.NeedsUpdate -and -not $ag.CanInstall) { 'Wrap' } else { 'NoWrap' }
+        $left.Children.Add($detailTb) | Out-Null
+
+        [System.Windows.Controls.Grid]::SetColumn($left, 0)
+        $grid.Children.Add($left) | Out-Null
+
+        $right = New-Object System.Windows.Controls.StackPanel
+        $right.Orientation = 'Horizontal'
+        $right.VerticalAlignment = 'Center'
+
+        if ($ag.NeedsUpdate -and $ag.CanInstall) {
+            $btnOne = New-Object System.Windows.Controls.Button
+            $btnOne.Content = $U.btnUpdateOne
+            $btnOne.Style = $window.FindResource('AzureButton')
+            $btnOne.Padding = New-Object System.Windows.Thickness(16, 7, 16, 7)
+            $btnOne.FontSize = 13
+            $btnOne.Tag = $ag
+            $btnOne.Add_Click({
+                param($s, $e)
+                $targetAg = $s.Tag
+                $curL = $state.Locale
+                $srcMode = if ((Find-Ui 'RadUpgradeSourceLocal').IsChecked) { 'local' } else { 'github' }
+                Start-AsyncTask -Title ($curL.upgrade.workingOne -f $targetAg.DisplayName) -Detail $curL.busy.wait -WorkScript {
+                    param($AgentId, $Root, $Mode, $LogCallback)
+                    Install-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -SourceMode $Mode -LogCallback $LogCallback
+                } -Params @{ AgentId = $targetAg.Id; Root = $packageRoot; Mode = $srcMode } -OnComplete {
+                    param($res, $err)
+                    if ($res -and $res.Success) {
+                        Append-Log "$($targetAg.DisplayName): $($res.Message)"
+                    } else {
+                        $m = if ($res -and $res.Message) { $res.Message } else { $err }
+                        Append-Log "ERROR ($($targetAg.DisplayName)): $m"
+                        [System.Windows.MessageBox]::Show($m, $state.Locale.errors.genericTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
+                    }
+                    Invoke-UpgradeScan
+                }
+            })
+            $right.Children.Add($btnOne) | Out-Null
+        } elseif ($ag.NeedsUpdate) {
+            $right.Children.Add((New-StatusBadge -Text $U.statusManual -Status 'INFO')) | Out-Null
+        }
+
+        [System.Windows.Controls.Grid]::SetColumn($right, 1)
+        $grid.Children.Add($right) | Out-Null
+        $card.Child = $grid
+        $panel.Children.Add($card) | Out-Null
+    }
+
+    (Find-Ui 'TxtUpgradePromptBox').Text = Get-SetupUpgradePrompt -Language $state.Lang -TargetVersion $targetVer -OutdatedAgents $outdatedList
+}
+
+function Invoke-UpgradeScan {
+    $L = $state.Locale
+    Start-AsyncTask -Title $L.busy.working -Detail $L.busy.wait -WorkScript {
+        param($Root, $LogCallback)
+        $null = Update-SessionPathFromRegistry
+        & $LogCallback 'Checking installed plugin versions...'
+        Get-SetupUpgradeSummary -PackageRoot $Root
+    } -Params @{ Root = $packageRoot } -OnComplete {
+        param($res, $err)
+        if ($res) {
+            $state.UpgradeSummary = $res
+            $state.AgentStatus = @($res.Agents)
+            Render-UpgradeSlide
+            if ($state.AgentStatus) { Render-AgentCards }
+        }
+    }
+}
+
+function Enter-UpgradeMode {
+    param([bool]$Animate = $false)
+    $state.UpgradeMode = $true
+    foreach ($sl in $slides) { $sl.Visibility = 'Collapsed' }
+    $upg = Find-Ui 'SlideUpgrade'
+    $upg.Visibility = 'Visible'
+    $upg.Opacity = 1.0
+    (Find-Ui 'SlideUpgradeTransform').X = 0.0
+    Render-UpgradeSlide
+    Update-NavigationUi
+}
+
+function Exit-UpgradeMode {
+    param([bool]$Animate = $true)
+    $state.UpgradeMode = $false
+    (Find-Ui 'SlideUpgrade').Visibility = 'Collapsed'
+    $state.CurrentSlide = 0
+    for ($i = 0; $i -lt $slides.Count; $i++) {
+        $slides[$i].Visibility = if ($i -eq 0) { 'Visible' } else { 'Collapsed' }
+    }
+    if ($Animate) {
+        $ease = New-Object System.Windows.Media.Animation.CubicEase
+        $ease.EasingMode = [System.Windows.Media.Animation.EasingMode]::EaseOut
+        $animX = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $animX.From = 60.0
+        $animX.To = 0.0
+        $animX.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(220))
+        $animX.EasingFunction = $ease
+        $animOp = New-Object System.Windows.Media.Animation.DoubleAnimation
+        $animOp.From = 0.0
+        $animOp.To = 1.0
+        $animOp.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(220))
+        $animOp.EasingFunction = $ease
+        $slideTransforms[0].BeginAnimation([System.Windows.Media.TranslateTransform]::XProperty, $animX)
+        $slides[0].BeginAnimation([System.Windows.UIElement]::OpacityProperty, $animOp)
+    } else {
+        $slideTransforms[0].X = 0.0
+        $slides[0].Opacity = 1.0
+    }
+    Update-NavigationUi
+}
+
 function Update-NavigationUi {
     $L = $state.Locale
+
+    if ($state.UpgradeMode) {
+        (Find-Ui 'PanelNavDots').Visibility = 'Collapsed'
+        (Find-Ui 'BtnBack').Visibility = 'Collapsed'
+        (Find-Ui 'BtnSkip').Visibility = 'Collapsed'
+        (Find-Ui 'BtnNext').Visibility = 'Collapsed'
+        return
+    }
+
+    (Find-Ui 'PanelNavDots').Visibility = 'Visible'
     $idx = $state.CurrentSlide
     $stepNames = @($L.steps.welcome, $L.steps.env, $L.steps.agents, $L.steps.project, $L.steps.done)
 
@@ -775,6 +1049,7 @@ function Apply-Localization {
     (Find-Ui 'TxtLogPath').Text = $logPath
 
     Update-NavigationUi
+    if ($state.UpgradeMode) { Render-UpgradeSlide }
     Render-EnvironmentPanel
     if ($state.AgentStatus) { Render-AgentCards }
     Render-ProjectResults
@@ -912,6 +1187,63 @@ for ($i = 0; $i -lt $dots.Count; $i++) {
 (Find-Ui 'BtnEnvRescan').Add_Click({ Invoke-EnvScan })
 (Find-Ui 'BtnAgentsRefresh').Add_Click({ Invoke-AgentScan })
 
+(Find-Ui 'BtnUpgradeRefresh').Add_Click({ Invoke-UpgradeScan })
+(Find-Ui 'BtnUpgradeToNormal').Add_Click({ Exit-UpgradeMode -Animate $true })
+(Find-Ui 'BtnUpgradeClose').Add_Click({ $window.Close() })
+
+(Find-Ui 'BtnUpgradeAll').Add_Click({
+    if (-not $state.UpgradeSummary -or -not $state.UpgradeSummary.HasOutdated) { return }
+    $targets = @($state.UpgradeSummary.OutdatedAgents | Where-Object { $_.CanInstall } | ForEach-Object { [string]$_.Id })
+    if ($targets.Count -eq 0) { return }
+    $curL = $state.Locale
+    $srcMode = if ((Find-Ui 'RadUpgradeSourceLocal').IsChecked) { 'local' } else { 'github' }
+    Start-AsyncTask -Title $curL.upgrade.workingAll -Detail $curL.busy.wait -WorkScript {
+        param($AgentIds, $Root, $Mode, $LogCallback)
+        $results = [System.Collections.Generic.List[object]]::new()
+        foreach ($aid in @($AgentIds)) {
+            & $LogCallback "Updating plugin for $aid..."
+            $r = Install-SetupPluginForAgent -AgentId $aid -PackageRoot $Root -SourceMode $Mode -LogCallback $LogCallback
+            $results.Add([pscustomobject]@{
+                AgentId = $aid
+                Success = [bool]($r -and $r.Success)
+                Message = if ($r) { [string]$r.Message } else { 'Unknown error' }
+            })
+        }
+        return $results.ToArray()
+    } -Params @{ AgentIds = $targets; Root = $packageRoot; Mode = $srcMode } -OnComplete {
+        param($res, $err)
+        $failed = @()
+        foreach ($item in @($res)) {
+            if (-not $item) { continue }
+            if ($item.Success) {
+                Append-Log "Updated $($item.AgentId): $($item.Message)"
+            } else {
+                Append-Log "ERROR updating $($item.AgentId): $($item.Message)"
+                $failed += $item
+            }
+        }
+        if ($err -or $failed.Count -gt 0) {
+            [System.Windows.MessageBox]::Show(
+                $state.Locale.upgrade.summaryPartial,
+                $state.Locale.errors.genericTitle,
+                [System.Windows.MessageBoxButton]::OK,
+                [System.Windows.MessageBoxImage]::Warning
+            ) | Out-Null
+        }
+        Invoke-UpgradeScan
+    }
+})
+
+(Find-Ui 'BtnCopyUpgradePrompt').Add_Click({
+    $txt = (Find-Ui 'TxtUpgradePromptBox').Text
+    if ($txt) {
+        [System.Windows.Clipboard]::SetText($txt)
+        (Find-Ui 'TxtUpgradeCopyHint').Text = $state.Locale.upgrade.copied
+        (Find-Ui 'TxtUpgradeCopyHint').Foreground = $brushes.Success
+        Append-Log 'Copied AI upgrade prompt to clipboard.'
+    }
+})
+
 (Find-Ui 'ExpDirectInstall').Add_Expanded({
     if (-not $state.AgentStatus) { Invoke-AgentScan }
 })
@@ -1006,13 +1338,41 @@ $window.Add_Closed({
 Apply-Localization
 Append-Log "Setup GUI initialized (v$($pkgInfo.Version), lang=$($state.Lang), root=$packageRoot)"
 
+if (-not $RenderScreenshotsTo -and -not $TestExitAfterLoad) {
+    try {
+        $startupSummary = Get-SetupUpgradeSummary -PackageRoot $packageRoot
+        $state.UpgradeSummary = $startupSummary
+        $state.AgentStatus = @($startupSummary.Agents)
+        if ($ForceUpgradePreview) {
+            if (-not $startupSummary.HasOutdated) {
+                $state.UpgradeSummary = New-UpgradePreviewSummary
+            }
+            Enter-UpgradeMode -Animate $false
+            Append-Log 'Showing upgrade screen (preview mode).'
+        } elseif ($startupSummary.HasOutdated) {
+            $names = ($startupSummary.OutdatedAgents | ForEach-Object { "$($_.DisplayName) v$($_.InstalledVersion)" }) -join ', '
+            Append-Log "Detected outdated plugin(s): $names (target v$($pkgInfo.Version))"
+            Enter-UpgradeMode -Animate $false
+        }
+    } catch {
+        Append-Log "Startup upgrade check skipped: $($_.Exception.Message)"
+    }
+}
+
 if ($RenderScreenshotsTo) {
     $window.Add_ContentRendered({
         try {
             $null = New-Item -ItemType Directory -Force -Path $RenderScreenshotsTo
             $scrollReport = [ordered]@{}
 
+            # Slide 0 (Upgrade screen preview)
+            $state.UpgradeSummary = New-UpgradePreviewSummary
+            Enter-UpgradeMode -Animate $false
+            Save-WindowScreenshot (Join-Path $RenderScreenshotsTo 'slide0_upgrade.png')
+            $scrollReport['SlideUpgrade'] = [math]::Round((Find-Ui 'ScrollSlideUpgrade').ScrollableHeight, 1)
+
             # Slide 1 (Welcome, agreed so blue CTA is visible)
+            Exit-UpgradeMode -Animate $false
             (Find-Ui 'ChkAgreeTerms').IsChecked = $true
             Save-WindowScreenshot (Join-Path $RenderScreenshotsTo 'slide1_welcome.png')
 

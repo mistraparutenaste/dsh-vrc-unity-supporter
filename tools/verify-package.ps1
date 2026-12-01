@@ -50,6 +50,8 @@ $required = @(
     'installer/uninstall.cmd', 'installer/uninstall.ps1',
     'installer/setup-core.ps1', 'installer/setup-gui.ps1',
     'installer/setup-ui.xaml', 'installer/setup-locale.json',
+    'installer/fonts/LINESeedJP-Regular.ttf', 'installer/fonts/LINESeedJP-Bold.ttf',
+    'installer/fonts/OFL.txt',
     'installer/README.md',
     'release/00_README_JA.txt', 'tools/build-release.ps1'
 )

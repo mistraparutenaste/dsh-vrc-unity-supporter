@@ -1,7 +1,13 @@
 # Third-party notices
 
-`dsh-vrc-unity-supporter` ships **no third-party code, binaries, or assets**.
-Everything in this package is original and MIT licensed (see `LICENSE`).
+All scripts, skills, templates, and documentation in `dsh-vrc-unity-supporter` are original and MIT licensed (see `LICENSE`).
+The setup GUI bundles one open-source font listed below.
+
+## Bundled third-party assets
+
+| Asset | Licence | Copyright / Source | Location |
+|---|---|---|---|
+| LINE Seed JP (Regular, Bold) | SIL Open Font License 1.1 | © LY Corporation (`google/fonts` `ofl/lineseedjp`) | `installer/fonts/` (`OFL.txt` included) |
 
 ## Not redistributed here
 

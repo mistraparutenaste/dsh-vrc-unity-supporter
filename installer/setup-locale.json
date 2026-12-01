@@ -112,6 +112,30 @@
       "working": "処理を実行しています...",
       "wait": "完了までそのままお待ちください"
     },
+    "upgrade": {
+      "heading": "新しいバージョンがあります",
+      "headingDone": "アップデートが完了しました！",
+      "subtitle": "導入済みのプラグインに古いバージョンが見つかりました（最新: v{0}）。ここからそのままアップデートできます。",
+      "subtitleDone": "検出されたプラグインはすべて最新バージョン（v{0}）になりました。AI アプリで新しいセッションを始めると反映されます。",
+      "btnUpdateAll": "まとめてアップデート",
+      "btnUpdateOne": "アップデート",
+      "btnRefresh": "再チェック",
+      "btnToNormal": "通常のセットアップ画面へ進む",
+      "btnClose": "完了して閉じる",
+      "statusOutdated": "v{0} → v{1}",
+      "statusUpToDate": "最新 (v{0})",
+      "statusManual": "AI / CLI で更新",
+      "workingAll": "古いプラグインをまとめてアップデートしています...",
+      "workingOne": "{0} のプラグインをアップデートしています...",
+      "summaryPartial": "一部のアプリでアップデートに失敗しました。詳細ログまたは下の AI 用プロンプトをご確認ください。",
+      "promptExpander": "AI アプリに貼り付けてアップデートする（CLI 未導入・手動更新向け）",
+      "btnCopyPrompt": "コピー",
+      "copied": "コピーしました ✓",
+      "sourceLabel": "取得元（Claude Code / Codex 用）:",
+      "sourceGithub": "GitHub から更新（おすすめ）",
+      "sourceLocal": "このフォルダから更新",
+      "noAutoHint": "CLI が未検出のため自動更新できません。下の「AI アプリに貼り付けてアップデートする」をご利用ください。"
+    },
     "errors": {
       "genericTitle": "エラー"
     }
@@ -228,6 +252,30 @@
     "busy": {
       "working": "Working...",
       "wait": "Please wait a moment"
+    },
+    "upgrade": {
+      "heading": "A New Version Is Available",
+      "headingDone": "Update Complete!",
+      "subtitle": "Older installed plugin versions were detected (latest: v{0}). You can update them right here.",
+      "subtitleDone": "All detected plugins are now up to date (v{0}). Start a new session in your AI app to use the new version.",
+      "btnUpdateAll": "Update All",
+      "btnUpdateOne": "Update",
+      "btnRefresh": "Re-check",
+      "btnToNormal": "Go to Full Setup",
+      "btnClose": "Finish & Close",
+      "statusOutdated": "v{0} → v{1}",
+      "statusUpToDate": "Up to date (v{0})",
+      "statusManual": "Update via AI / CLI",
+      "workingAll": "Updating outdated plugins...",
+      "workingOne": "Updating plugin for {0}...",
+      "summaryPartial": "Some apps could not be updated automatically. Check the log or use the AI update prompt below.",
+      "promptExpander": "Paste an update prompt into your AI app (for manual / no-CLI updates)",
+      "btnCopyPrompt": "Copy",
+      "copied": "Copied ✓",
+      "sourceLabel": "Source (Claude Code / Codex):",
+      "sourceGithub": "From GitHub (Recommended)",
+      "sourceLocal": "From this folder",
+      "noAutoHint": "CLI not detected for automatic update. Use the AI update prompt below."
     },
     "errors": {
       "genericTitle": "Error"

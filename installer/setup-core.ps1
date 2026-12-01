@@ -551,12 +551,177 @@ function Copy-SetupAntigravityPlugin {
     }
 }
 
+function ConvertTo-SetupSemVer {
+    param([string]$Version)
+    if (-not $Version) { return $null }
+    if ($Version -match '^\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?\s*$') {
+        $maj = [int]$Matches[1]
+        $min = if ($Matches[2]) { [int]$Matches[2] } else { 0 }
+        $pat = if ($Matches[3]) { [int]$Matches[3] } else { 0 }
+        $pre = if ($Matches[4]) { [string]$Matches[4] } else { '' }
+        return [pscustomobject]@{
+            Major      = $maj
+            Minor      = $min
+            Patch      = $pat
+            Prerelease = $pre
+        }
+    }
+    return $null
+}
+
+function Compare-SetupVersion {
+    param(
+        [string]$VersionA,
+        [string]$VersionB
+    )
+    $a = ConvertTo-SetupSemVer -Version $VersionA
+    $b = ConvertTo-SetupSemVer -Version $VersionB
+    if (-not $a -or -not $b) { return $null }
+
+    foreach ($part in @('Major', 'Minor', 'Patch')) {
+        if ($a.$part -lt $b.$part) { return -1 }
+        if ($a.$part -gt $b.$part) { return 1 }
+    }
+
+    if (-not $a.Prerelease -and -not $b.Prerelease) { return 0 }
+    if ($a.Prerelease -and -not $b.Prerelease) { return -1 }
+    if (-not $a.Prerelease -and $b.Prerelease) { return 1 }
+
+    $idsA = $a.Prerelease -split '\.'
+    $idsB = $b.Prerelease -split '\.'
+    $max = [Math]::Max($idsA.Count, $idsB.Count)
+    for ($i = 0; $i -lt $max; $i++) {
+        if ($i -ge $idsA.Count) { return -1 }
+        if ($i -ge $idsB.Count) { return 1 }
+        $segA = $idsA[$i]
+        $segB = $idsB[$i]
+        if ($segA -eq $segB) { continue }
+        $numA = 0
+        $numB = 0
+        $isNumA = [int]::TryParse($segA, [ref]$numA)
+        $isNumB = [int]::TryParse($segB, [ref]$numB)
+        if ($isNumA -and $isNumB) {
+            return $(if ($numA -lt $numB) { -1 } else { 1 })
+        }
+        if ($isNumA -and -not $isNumB) { return -1 }
+        if (-not $isNumA -and $isNumB) { return 1 }
+        $cmp = [string]::CompareOrdinal($segA, $segB)
+        if ($cmp -ne 0) { return $(if ($cmp -lt 0) { -1 } else { 1 }) }
+    }
+    return 0
+}
+
+function Get-SetupClaudePluginInfo {
+    param([string]$ClaudePluginsFile)
+    $installed = $false
+    $version = ''
+    if (-not (Test-SetupPath -LiteralPath $ClaudePluginsFile -PathType Leaf)) {
+        return [pscustomobject]@{ Installed = $false; Version = '' }
+    }
+    try {
+        $raw = Get-Content -LiteralPath $ClaudePluginsFile -Raw -Encoding UTF8
+        if ($raw -notmatch [regex]::Escape($script:SetupPackageName)) {
+            return [pscustomobject]@{ Installed = $false; Version = '' }
+        }
+        $installed = $true
+        $json = $raw | ConvertFrom-Json
+        $candidates = [System.Collections.Generic.List[string]]::new()
+        $entries = [System.Collections.Generic.List[object]]::new()
+
+        if ($json -and ($json.PSObject.Properties.Name -contains 'plugins') -and $json.plugins) {
+            foreach ($prop in $json.plugins.PSObject.Properties) {
+                if ($prop.Name -like "*$($script:SetupPackageName)*") {
+                    foreach ($item in @($prop.Value)) {
+                        if ($item) { $entries.Add($item) }
+                    }
+                }
+            }
+        } elseif ($json) {
+            foreach ($prop in $json.PSObject.Properties) {
+                if ($prop.Name -like "*$($script:SetupPackageName)*") {
+                    foreach ($item in @($prop.Value)) {
+                        if ($item) { $entries.Add($item) }
+                    }
+                }
+            }
+        }
+
+        foreach ($entry in $entries) {
+            $ver = ''
+            if ($entry.PSObject.Properties.Name -contains 'version' -and $entry.version) {
+                $ver = [string]$entry.version
+            }
+            if (-not $ver -and ($entry.PSObject.Properties.Name -contains 'installPath') -and $entry.installPath) {
+                foreach ($rel in @('.claude-plugin\plugin.json', 'package.json')) {
+                    $mf = Join-Path ([string]$entry.installPath) $rel
+                    if (Test-SetupPath -LiteralPath $mf -PathType Leaf) {
+                        try {
+                            $m = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json
+                            if ($m.version) { $ver = [string]$m.version; break }
+                        } catch { }
+                    }
+                }
+            }
+            if ($ver) { $candidates.Add($ver) }
+        }
+
+        foreach ($cand in $candidates) {
+            if (-not $version) {
+                $version = $cand
+            } else {
+                $cmp = Compare-SetupVersion -VersionA $cand -VersionB $version
+                if ($null -ne $cmp -and $cmp -gt 0) { $version = $cand }
+            }
+        }
+    } catch { }
+    return [pscustomobject]@{ Installed = $installed; Version = $version }
+}
+
+function Get-SetupCodexPluginInfo {
+    param([string]$CodexDir)
+    $installed = $false
+    $version = ''
+    if (-not (Test-SetupPath -LiteralPath $CodexDir -PathType Container)) {
+        return [pscustomobject]@{ Installed = $false; Version = '' }
+    }
+    try {
+        $matches = @(Get-ChildItem -LiteralPath $CodexDir -Filter "*$($script:SetupPackageName)*" -Recurse -Depth 4 -ErrorAction SilentlyContinue)
+        if ($matches.Count -gt 0) {
+            $installed = $true
+            foreach ($m in $matches) {
+                $baseDir = if ($m.PSIsContainer) { $m.FullName } else { $m.DirectoryName }
+                foreach ($rel in @('.codex-plugin\plugin.json', 'package.json')) {
+                    $mf = Join-Path $baseDir $rel
+                    if (Test-SetupPath -LiteralPath $mf -PathType Leaf) {
+                        try {
+                            $meta = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json
+                            if ($meta.version) {
+                                $cand = [string]$meta.version
+                                if (-not $version) {
+                                    $version = $cand
+                                } else {
+                                    $cmp = Compare-SetupVersion -VersionA $cand -VersionB $version
+                                    if ($null -ne $cmp -and $cmp -gt 0) { $version = $cand }
+                                }
+                                break
+                            }
+                        } catch { }
+                    }
+                }
+            }
+        }
+    } catch { }
+    return [pscustomobject]@{ Installed = $installed; Version = $version }
+}
+
 function Get-SetupAgentStatus {
     param(
         [Parameter(Mandatory = $true)]
         [string]$PackageRoot,
         [string]$AntigravityTargetDir,
-        [string]$DshProfileDir
+        [string]$DshProfileDir,
+        [string]$ClaudePluginsFile,
+        [string]$CodexDir
     )
     if (-not $AntigravityTargetDir) {
         $AntigravityTargetDir = Join-Path $env:USERPROFILE '.gemini\config\plugins\dsh-vrc-unity-supporter'
@@ -564,28 +729,38 @@ function Get-SetupAgentStatus {
     if (-not $DshProfileDir) {
         $DshProfileDir = Join-Path $env:USERPROFILE '.dsh\profiles\desktop'
     }
+    if (-not $ClaudePluginsFile) {
+        $ClaudePluginsFile = Join-Path $env:USERPROFILE '.claude\plugins\installed_plugins.json'
+    }
+    if (-not $CodexDir) {
+        $CodexDir = Join-Path $env:USERPROFILE '.codex'
+    }
+
+    $pkgInfo = Get-SetupPackageInfo -PackageRoot $PackageRoot
+    $targetVersion = $pkgInfo.Version
+
+    $testNeedsUpdate = {
+        param([bool]$Installed, [string]$InstalledVer, [string]$TargetVer)
+        if (-not $Installed -or -not $InstalledVer -or -not $TargetVer) { return $false }
+        $cmp = Compare-SetupVersion -VersionA $InstalledVer -VersionB $TargetVer
+        return ($null -ne $cmp -and $cmp -lt 0)
+    }
 
     $agents = [System.Collections.Generic.List[object]]::new()
 
     # 1. Claude Code
     $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
-    $claudeInstalled = $false
-    $claudeVersion = ''
-    $claudePluginsFile = Join-Path $env:USERPROFILE '.claude\plugins\installed_plugins.json'
-    if (Test-SetupPath -LiteralPath $claudePluginsFile -PathType Leaf) {
-        try {
-            $raw = Get-Content -LiteralPath $claudePluginsFile -Raw -Encoding UTF8
-            if ($raw -match 'dsh-vrc-unity-supporter') {
-                $claudeInstalled = $true
-            }
-        } catch { }
-    }
+    $claudeInfo = Get-SetupClaudePluginInfo -ClaudePluginsFile $ClaudePluginsFile
+    $claudeInstalled = [bool]$claudeInfo.Installed
+    $claudeVersion = [string]$claudeInfo.Version
     $agents.Add([pscustomobject]@{
         Id               = 'claude'
         DisplayName      = 'Claude Code'
         AppDetected      = [bool]$claudeCmd
         PluginInstalled  = $claudeInstalled
         InstalledVersion = $claudeVersion
+        TargetVersion    = $targetVersion
+        NeedsUpdate      = (& $testNeedsUpdate $claudeInstalled $claudeVersion $targetVersion)
         CanInstall       = [bool]$claudeCmd
         CanUninstall     = [bool]$claudeCmd -and $claudeInstalled
         Detail           = if ($claudeCmd) { $claudeCmd.Source } else { 'claude CLI not found' }
@@ -594,20 +769,17 @@ function Get-SetupAgentStatus {
 
     # 2. Codex
     $codexCmd = Get-Command codex -ErrorAction SilentlyContinue
-    $codexInstalled = $false
-    $codexMarketDir = Join-Path $env:USERPROFILE '.codex'
-    if (Test-SetupPath -LiteralPath $codexMarketDir -PathType Container) {
-        try {
-            $foundCodex = Get-ChildItem -LiteralPath $codexMarketDir -Filter '*dsh-vrc-unity-supporter*' -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($foundCodex) { $codexInstalled = $true }
-        } catch { }
-    }
+    $codexInfo = Get-SetupCodexPluginInfo -CodexDir $CodexDir
+    $codexInstalled = [bool]$codexInfo.Installed
+    $codexVersion = [string]$codexInfo.Version
     $agents.Add([pscustomobject]@{
         Id               = 'codex'
         DisplayName      = 'Codex'
         AppDetected      = [bool]$codexCmd
         PluginInstalled  = $codexInstalled
-        InstalledVersion = ''
+        InstalledVersion = $codexVersion
+        TargetVersion    = $targetVersion
+        NeedsUpdate      = (& $testNeedsUpdate $codexInstalled $codexVersion $targetVersion)
         CanInstall       = [bool]$codexCmd
         CanUninstall     = [bool]$codexCmd -and $codexInstalled
         Detail           = if ($codexCmd) { $codexCmd.Source } else { 'codex CLI not found' }
@@ -632,6 +804,8 @@ function Get-SetupAgentStatus {
         AppDetected      = [bool]$agyDetected
         PluginInstalled  = $agyInstalled
         InstalledVersion = $agyVersion
+        TargetVersion    = $targetVersion
+        NeedsUpdate      = (& $testNeedsUpdate $agyInstalled $agyVersion $targetVersion)
         CanInstall       = $true
         CanUninstall     = $agyInstalled
         Detail           = $AntigravityTargetDir
@@ -661,6 +835,8 @@ function Get-SetupAgentStatus {
         AppDetected      = [bool]$dshDir
         PluginInstalled  = $dshInstalled
         InstalledVersion = $dshVersion
+        TargetVersion    = $targetVersion
+        NeedsUpdate      = (& $testNeedsUpdate $dshInstalled $dshVersion $targetVersion)
         CanInstall       = [bool]$dshDir
         CanUninstall     = [bool]$dshDir -and $dshInstalled
         Detail           = if ($dshDir) { $dshDir } else { 'DeepSeek Harness not found' }
@@ -668,6 +844,86 @@ function Get-SetupAgentStatus {
     })
 
     return $agents.ToArray()
+}
+
+function Get-SetupUpgradeSummary {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$PackageRoot,
+        [string]$AntigravityTargetDir,
+        [string]$DshProfileDir,
+        [string]$ClaudePluginsFile,
+        [string]$CodexDir
+    )
+    $pkgInfo = Get-SetupPackageInfo -PackageRoot $PackageRoot
+    $callParams = @{ PackageRoot = $PackageRoot }
+    if ($AntigravityTargetDir) { $callParams['AntigravityTargetDir'] = $AntigravityTargetDir }
+    if ($DshProfileDir) { $callParams['DshProfileDir'] = $DshProfileDir }
+    if ($ClaudePluginsFile) { $callParams['ClaudePluginsFile'] = $ClaudePluginsFile }
+    if ($CodexDir) { $callParams['CodexDir'] = $CodexDir }
+
+    $agents = @(Get-SetupAgentStatus @callParams)
+    $outdated = @($agents | Where-Object { $_.NeedsUpdate })
+    $installed = @($agents | Where-Object { $_.PluginInstalled })
+
+    return [pscustomobject]@{
+        CurrentVersion  = $pkgInfo.Version
+        HasOutdated     = ($outdated.Count -gt 0)
+        HasAnyInstalled = ($installed.Count -gt 0)
+        OutdatedAgents  = $outdated
+        InstalledAgents = $installed
+        Agents          = $agents
+    }
+}
+
+function Get-SetupUpgradePrompt {
+    param(
+        [string]$Language = 'ja',
+        [string]$TargetVersion = '',
+        [object[]]$OutdatedAgents = @()
+    )
+    $isJa = ($Language -and $Language.ToLowerInvariant().StartsWith('ja'))
+    $verLabel = if ($TargetVersion) { "v$TargetVersion" } else { 'latest' }
+    $lines = [System.Collections.Generic.List[string]]::new()
+    foreach ($ag in @($OutdatedAgents)) {
+        if (-not $ag) { continue }
+        $name = if ($ag.PSObject.Properties.Name -contains 'DisplayName' -and $ag.DisplayName) { [string]$ag.DisplayName } else { [string]$ag.Id }
+        $oldVer = if ($ag.PSObject.Properties.Name -contains 'InstalledVersion' -and $ag.InstalledVersion) { "v$($ag.InstalledVersion)" } else { 'old' }
+        $lines.Add("- $name ($oldVer -> $verLabel)")
+    }
+    $targetBlock = if ($lines.Count -gt 0) { ($lines -join "`n") } else { "- dsh-vrc-unity-supporter (-> $verLabel)" }
+
+    if ($isJa) {
+        return (@"
+VRChat のアバター改変プラグイン「dsh-vrc-unity-supporter」を最新バージョン（$verLabel）にアップデートしてください。
+
+【更新対象】
+$targetBlock
+
+【お願いしたいこと】
+1. 今使っている AI アプリ（DeepSeek Harness / Claude Code / Codex / Antigravity）に合わせて、プラグインを $verLabel へ更新してください。
+2. 更新後、導入されたバージョンが $verLabel になっていることを確認してください。
+3. 完了したら、新しいセッション（会話）を開始すれば反映される旨を案内してください。
+
+※この作業中、Unity プロジェクトのファイルは一切変更しないでください。
+GitHub: $($script:SetupGitHubUrl)
+"@).Trim()
+    } else {
+        return (@"
+Please update the "dsh-vrc-unity-supporter" VRChat avatar plugin to version $verLabel.
+
+Targets detected:
+$targetBlock
+
+Steps:
+1. Update the plugin to $verLabel for the AI app I am currently using (DeepSeek Harness, Claude Code, Codex, or Antigravity).
+2. Verify that the installed plugin version is now $verLabel.
+3. Let me know once it is ready so I can start a new session.
+
+Do not modify any Unity project files during this update.
+GitHub: $($script:SetupGitHubUrl)
+"@).Trim()
+    }
 }
 
 function Install-SetupPluginForAgent {
