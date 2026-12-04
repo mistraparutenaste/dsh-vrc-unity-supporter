@@ -142,30 +142,63 @@ if ($SourcePath) {
 Say "[3/5] プロファイル '$Profile' に $spec をインストールしています..."
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$manifestPath = Join-Path $profileRoot 'package.json'
+$lock = Join-Path $profileRoot 'pnpm-lock.yaml'
 $backup = $null
-if (Test-Path (Join-Path $profileRoot 'package.json')) {
+$lockBackup = $null
+$previousSpec = ''
+if (Test-Path $manifestPath) {
     $backup = Join-Path $profileRoot "package.json.bak-$stamp"
-    Copy-Item (Join-Path $profileRoot 'package.json') $backup -Force
-    $lock = Join-Path $profileRoot 'pnpm-lock.yaml'
-    if (Test-Path $lock) { Copy-Item $lock "$lock.bak-$stamp" -Force }
+    Copy-Item $manifestPath $backup -Force
+    if (Test-Path $lock) {
+        $lockBackup = "$lock.bak-$stamp"
+        Copy-Item $lock $lockBackup -Force
+    }
+    try {
+        $deps = (Read-ProfileManifest $manifestPath).Json.dependencies
+        if ($deps -and ($deps.PSObject.Properties.Name -contains $PackageName)) { $previousSpec = [string]$deps.$PackageName }
+    } catch { }
 }
 
 $tmp = Join-Path $env:TEMP "dsh-vrc-install-$stamp"
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+$script:unlinked = $false
+
+# Puts package.json and the lockfile back. If a development link was removed, adds it again
+# so node_modules points at the linked folder as before.
+function Restore-Profile {
+    if ($backup -and (Test-Path $backup)) { Copy-Item $backup $manifestPath -Force }
+    if ($lockBackup -and (Test-Path $lockBackup)) { Copy-Item $lockBackup $lock -Force }
+    if ($script:unlinked -and $previousSpec) {
+        $relink = Invoke-Dsh $dshCmd @('plugin', '--profile', $Profile, 'add', $previousSpec) (Join-Path $tmp 'out-relink.txt') (Join-Path $tmp 'err-relink.txt')
+        foreach ($line in ($relink.Output -split "`n")) { if ($line.Trim()) { Say ("  " + $line.TrimEnd()) 'DarkGray' } }
+    }
+    Say '  プロファイルを実行前の状態に戻しました。' 'Yellow'
+}
+
+# pnpm keeps an existing link: dependency even when add is given another spec
+# ("Already up to date"), so remove the link first. Only the link goes; the linked folder stays.
+if ($previousSpec -like 'link:*') {
+    Say "  開発用のリンク（$previousSpec）を外してから入れ直します。リンク先のフォルダは変更しません。" 'Yellow'
+    $unlink = Invoke-Dsh $dshCmd @('plugin', '--profile', $Profile, 'remove', $PackageName) (Join-Path $tmp 'out-unlink.txt') (Join-Path $tmp 'err-unlink.txt')
+    foreach ($line in ($unlink.Output -split "`n")) { if ($line.Trim()) { Say ("  " + $line.TrimEnd()) 'DarkGray' } }
+    if ($unlink.Code -ne 0) {
+        Restore-Profile
+        Fail '開発用のリンクを外せませんでした。' 'ログを添えて報告してください' 3
+    }
+    $script:unlinked = $true
+}
+
 $result = Invoke-Dsh $dshCmd @('plugin', '--profile', $Profile, 'add', $spec) (Join-Path $tmp 'out.txt') (Join-Path $tmp 'err.txt')
 
 foreach ($line in ($result.Output -split "`n")) { if ($line.Trim()) { Say ("  " + $line.TrimEnd()) 'DarkGray' } }
 
 if ($result.Code -ne 0) {
-    if ($backup -and (Test-Path $backup)) {
-        Copy-Item $backup (Join-Path $profileRoot 'package.json') -Force
-        Say '  プロファイルの package.json を実行前に戻しました。' 'Yellow'
-    }
+    Restore-Profile
     Fail 'インストールに失敗しました。' 'ネットワークと npm レジストリへの到達を確認し、時間をおいて再実行してください' 3
 }
 
 Say '[4/5] インストール結果を検証しています...'
-$manifestPath = Join-Path $profileRoot 'package.json'
 $modulesPath = Join-Path $profileRoot "node_modules\$PackageName\package.json"
 if (-not (Test-Path $manifestPath)) { Fail 'プロファイルの package.json が見つかりません。' 'ログを添えて報告してください' 4 }
 
@@ -195,12 +228,11 @@ Say ("  bundles      : " + $(if ($selected) { 'OK (有効)' } else { 'NG (未選
 if ($manifest.HasBom) { Say '  警告: package.json に BOM が付いています。' 'Yellow' }
 
 if (-not $declared -or -not $onDisk) {
+    Restore-Profile
     Fail 'インストール後の検証に通りませんでした。' 'ログを添えて報告してください' 4
 }
 if ($SourcePath -and $expectedVersion -and $diskVersion -ne $expectedVersion) {
-    if ($backup -and (Test-Path $backup)) {
-        Copy-Item $backup (Join-Path $profileRoot 'package.json') -Force
-    }
+    Restore-Profile
     Fail "インストール後のバージョンが一致しません（検出: $diskVersion / 期待: $expectedVersion）。" 'DeepSeek Harness を終了した状態で再実行するか、一度アンインストールしてから再導入してください' 4
 }
 if (-not $selected) {

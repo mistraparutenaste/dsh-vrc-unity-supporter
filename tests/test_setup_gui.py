@@ -729,6 +729,109 @@ class SetupGuiTests(unittest.TestCase):
             self.assertIn("file:", calls_2)
             self.assertIn("local-packages/dsh-vrc-unity-supporter", calls_2)
 
+    def _make_pnpm_like_dsh(self, base: Path, previous_spec: str, target_ver: str) -> dict:
+        # A fake dsh that behaves like pnpm did on a real profile: "add <other spec>" keeps an
+        # existing link: dependency in node_modules, "remove" drops it, "add link:" recreates it.
+        # FAKE_DSH_FAIL_FILE=1 makes "add file:..." scribble on the lockfile and fail.
+        home = base / "home"
+        profile_dir = home / ".dsh" / "profiles" / "desktop"
+        mod_dir = profile_dir / "node_modules" / "dsh-vrc-unity-supporter"
+        mod_dir.mkdir(parents=True)
+        (profile_dir / "package.json").write_text(
+            json.dumps({
+                "name": "dsh-profile-desktop",
+                "dependencies": {"dsh-vrc-unity-supporter": previous_spec},
+                "dsh": {"profile": {"bundles": ["dsh-vrc-unity-supporter"]}},
+            }),
+            encoding="utf-8",
+        )
+        (profile_dir / "pnpm-lock.yaml").write_text("original lock\n", encoding="utf-8")
+        (mod_dir / "package.json").write_text(
+            json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.17.0"}), encoding="utf-8"
+        )
+        source = base / "local-package"
+        source.mkdir()
+        (source / "package.json").write_text(
+            json.dumps({"name": "dsh-vrc-unity-supporter", "version": target_ver}), encoding="utf-8"
+        )
+        app = base / "dsh_app"
+        bin_dir = app / "resources" / "runtime" / "cli" / "bin"
+        bin_dir.mkdir(parents=True)
+        (app / "version").write_text("44.7.0\n", encoding="utf-8")
+        calls = base / "dsh_calls.txt"
+        helper = base / "fake_pnpm.ps1"
+        helper.write_text(
+            "param([Parameter(ValueFromRemainingArguments = $true)][string[]]$a)\n"
+            f"$p = '{profile_dir / 'package.json'}'; $m = '{mod_dir / 'package.json'}'; $lock = '{profile_dir / 'pnpm-lock.yaml'}'\n"
+            "$utf8 = [System.Text.UTF8Encoding]::new($false)\n"
+            "$j = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json\n"
+            "$name = 'dsh-vrc-unity-supporter'\n"
+            "$cur = if ($j.dependencies.PSObject.Properties.Name -contains $name) { [string]$j.dependencies.$name } else { '' }\n"
+            "$verb = $a[3]; $arg = $a[-1]\n"
+            "function Save-Manifest { [System.IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 6), $utf8) }\n"
+            "function Set-Module([string]$v) { [System.IO.File]::WriteAllText($m, ('{\"name\":\"dsh-vrc-unity-supporter\",\"version\":\"' + $v + '\"}'), $utf8) }\n"
+            "if ($verb -eq 'remove') { $j.dependencies.PSObject.Properties.Remove($name); Save-Manifest; [System.IO.File]::WriteAllText($lock, 'lock without it', $utf8); exit 0 }\n"
+            "if ($verb -ne 'add') { exit 0 }\n"
+            "if ($env:FAKE_DSH_FAIL_FILE -and $arg -like 'file:*') { [System.IO.File]::WriteAllText($lock, 'half-written', $utf8); exit 1 }\n"
+            "$j.dependencies | Add-Member -NotePropertyName $name -NotePropertyValue $arg -Force; Save-Manifest\n"
+            "[System.IO.File]::WriteAllText($lock, ('lock for ' + $arg), $utf8)\n"
+            "if ($arg -like 'link:*') { Set-Module '0.17.0' }\n"
+            "elseif ($cur -like 'link:*') { }\n"
+            f"else {{ Set-Module '{target_ver}' }}\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        (bin_dir / "dsh.cmd").write_text(
+            "@echo off\r\n"
+            f"echo %*>>\"{calls}\"\r\n"
+            f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{helper}\" %*\r\n"
+            "exit /b %ERRORLEVEL%\r\n",
+            encoding="ascii",
+        )
+        return {"home": home, "profile": profile_dir, "module": mod_dir, "source": source, "app": app, "calls": calls}
+
+    def _run_install_ps1(self, env: dict, fail_file: bool = False) -> subprocess.CompletedProcess:
+        import os
+        extra = {"USERPROFILE": str(env["home"])}
+        if fail_file:
+            extra["FAKE_DSH_FAIL_FILE"] = "1"
+        return subprocess.run(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(INSTALLER / "install.ps1"),
+             "-InstallDir", str(env["app"]), "-SourcePath", str(env["source"]), "-Force"],
+            cwd=ROOT, env={**os.environ, **extra},
+            capture_output=True, encoding="utf-8", errors="replace", check=False,
+        )
+
+    def test_install_ps1_replaces_a_development_link_with_the_package(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_install_link_") as tmp:
+            env = self._make_pnpm_like_dsh(Path(tmp), "link:C:/dev/dsh-vrc-unity-supporter", "0.25.0")
+            res = self._run_install_ps1(env)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            calls = [line.strip() for line in env["calls"].read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertTrue(calls[0].endswith("remove dsh-vrc-unity-supporter"), calls)
+            self.assertIn("add file:", calls[1])
+            module = json.loads((env["module"] / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(module["version"], "0.25.0")
+
+    def test_install_ps1_restores_link_and_lockfile_when_add_fails(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_install_link_fail_") as tmp:
+            env = self._make_pnpm_like_dsh(Path(tmp), "link:C:/dev/dsh-vrc-unity-supporter", "0.25.0")
+            res = self._run_install_ps1(env, fail_file=True)
+            self.assertNotEqual(res.returncode, 0)
+            calls = env["calls"].read_text(encoding="utf-8")
+            self.assertIn("add link:C:/dev/dsh-vrc-unity-supporter", calls)
+            manifest = json.loads((env["profile"] / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["dependencies"]["dsh-vrc-unity-supporter"], "link:C:/dev/dsh-vrc-unity-supporter")
+            module = json.loads((env["module"] / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual(module["version"], "0.17.0")
+
+        with tempfile.TemporaryDirectory(prefix="dsh_install_lock_fail_") as tmp:
+            env = self._make_pnpm_like_dsh(Path(tmp), "0.21.0", "0.25.0")
+            res = self._run_install_ps1(env, fail_file=True)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertEqual((env["profile"] / "pnpm-lock.yaml").read_text(encoding="utf-8"), "original lock\n")
+            self.assertNotIn("remove", env["calls"].read_text(encoding="utf-8"))
+
     def test_welcome_heading_uses_sky_breeze_gradient_and_glow_layer(self):
         xaml_path = INSTALLER / "setup-ui.xaml"
         res = run_ps(
