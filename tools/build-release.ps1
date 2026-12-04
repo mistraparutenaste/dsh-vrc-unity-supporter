@@ -109,7 +109,15 @@ try {
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 }
 
-$hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+# .NET instead of Get-FileHash: on the CI runner, powershell.exe started from pwsh cannot load that cmdlet.
+$sha = [System.Security.Cryptography.SHA256]::Create()
+$stream = [System.IO.File]::OpenRead($zipPath)
+try {
+    $hash = ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant()
+} finally {
+    $stream.Dispose()
+    $sha.Dispose()
+}
 $size = [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1KB)
 if ($dirty.Count -gt 0) { Write-Host 'build-release: PREVIEW built from uncommitted changes' -ForegroundColor Yellow }
 Write-Host "build-release: $zipPath ($size KB, $($files.Count + 2) files)" -ForegroundColor Green
