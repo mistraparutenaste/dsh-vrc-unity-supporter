@@ -360,9 +360,29 @@
               <RowDefinition Height="0.55*"/>
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="1" x:Name="TxtWelcomeHeading" Text="よ う こ そ"
-                       FontSize="54" FontWeight="Bold" Foreground="{StaticResource NavyText}"
-                       HorizontalAlignment="Center" TextAlignment="Center"/>
+            <Grid Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock x:Name="TxtWelcomeHeadingGlow" Text="よ う こ そ"
+                         FontSize="58" FontWeight="Bold" Foreground="#A6FFFFFF"
+                         HorizontalAlignment="Center" TextAlignment="Center" IsHitTestVisible="False">
+                <TextBlock.Effect>
+                  <BlurEffect Radius="16"/>
+                </TextBlock.Effect>
+              </TextBlock>
+              <TextBlock x:Name="TxtWelcomeHeading" Text="よ う こ そ"
+                         FontSize="58" FontWeight="Bold"
+                         HorizontalAlignment="Center" TextAlignment="Center">
+                <TextBlock.Foreground>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.8">
+                    <GradientStop Color="#1D5488" Offset="0.0"/>
+                    <GradientStop Color="#2982C4" Offset="0.5"/>
+                    <GradientStop Color="#33A09E" Offset="1.0"/>
+                  </LinearGradientBrush>
+                </TextBlock.Foreground>
+                <TextBlock.Effect>
+                  <DropShadowEffect Color="#1B5A8E" Opacity="0.16" BlurRadius="12" ShadowDepth="3" Direction="270"/>
+                </TextBlock.Effect>
+              </TextBlock>
+            </Grid>
 
             <StackPanel Grid.Row="3" HorizontalAlignment="Center">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">

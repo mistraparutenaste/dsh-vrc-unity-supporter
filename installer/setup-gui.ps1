@@ -1006,6 +1006,7 @@ function Apply-Localization {
 
     # Slide 1
     (Find-Ui 'TxtWelcomeHeading').Text = $L.welcome.heading
+    (Find-Ui 'TxtWelcomeHeadingGlow').Text = $L.welcome.heading
     (Find-Ui 'ChkAgreeTerms').Content = $L.welcome.agreeTerms
     (Find-Ui 'BtnViewTerms').Content = $L.welcome.viewTerms
     (Find-Ui 'BtnWelcomeStart').Content = $L.welcome.startButton

@@ -730,6 +730,32 @@ class SetupGuiTests(unittest.TestCase):
             self.assertIn("file:", calls_2)
             self.assertIn("local-packages/dsh-vrc-unity-supporter", calls_2)
 
+    def test_welcome_heading_uses_sky_breeze_gradient_and_glow_layer(self):
+        xaml_path = INSTALLER / "setup-ui.xaml"
+        res = run_ps(
+            "Add-Type -AssemblyName PresentationFramework\n"
+            f"$raw = Get-Content -LiteralPath '{xaml_path}' -Raw -Encoding UTF8\n"
+            "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
+            "$h = $win.FindName('TxtWelcomeHeading')\n"
+            "$g = $win.FindName('TxtWelcomeHeadingGlow')\n"
+            "$stops = @()\n"
+            "if ($h -and ($h.Foreground -is [System.Windows.Media.LinearGradientBrush])) {\n"
+            "  $stops = @($h.Foreground.GradientStops | ForEach-Object { $_.Color.ToString() })\n"
+            "}\n"
+            "@{\n"
+            "  hasGlow = [bool]$g;\n"
+            "  isGrad = ($h -and ($h.Foreground -is [System.Windows.Media.LinearGradientBrush]));\n"
+            "  stops = $stops;\n"
+            "  hasShadow = ($h -and ($h.Effect -is [System.Windows.Media.Effects.DropShadowEffect]))\n"
+            "} | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertTrue(data["hasGlow"])
+        self.assertTrue(data["isGrad"])
+        self.assertEqual(data["stops"], ["#FF1D5488", "#FF2982C4", "#FF33A09E"])
+        self.assertTrue(data["hasShadow"])
+
 
 if __name__ == "__main__":
     unittest.main()
