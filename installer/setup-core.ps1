@@ -23,6 +23,18 @@ function Test-SetupPath {
     }
 }
 
+function Resolve-SetupCliPath {
+    # Returns a path Process.Start can run (.exe / .cmd), or $null.
+    # Plain Get-Command picks npm's .ps1 shim first, which Process.Start cannot launch.
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Name
+    )
+    $cmd = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
 function Get-SetupPackageInfo {
     param(
         [Parameter(Mandatory = $true)]
@@ -187,50 +199,6 @@ function Get-SetupPythonInfo {
     return [pscustomobject]@{ Found = $false; Ok = $false; Version = ''; Path = '' }
 }
 
-function Get-SetupStorageInfo {
-    param(
-        [string]$DriveRoot = ''
-    )
-    if (-not $DriveRoot) {
-        $sysDrive = if ($env:SystemDrive) { $env:SystemDrive } else { 'C:' }
-        $DriveRoot = $sysDrive.TrimEnd('\') + '\'
-    }
-    try {
-        $drive = New-Object System.IO.DriveInfo($DriveRoot)
-        if ($drive.IsReady) {
-            $freeGb = [math]::Round(($drive.AvailableFreeSpace / 1GB), 1)
-            return [pscustomobject]@{
-                Drive  = $drive.Name.TrimEnd('\')
-                FreeGb = $freeGb
-            }
-        }
-    } catch { }
-    return [pscustomobject]@{ Drive = 'C:'; FreeGb = 0.0 }
-}
-
-function Get-SetupEstimatedInstallGb {
-    param(
-        [object[]]$Tools = @()
-    )
-    $sizes = @{
-        git          = 0.3
-        python       = 0.2
-        unity_hub    = 0.5
-        unity_editor = 9.0
-        vpm_client   = 0.3
-        blender      = 1.0
-        photocraft   = 0.2
-    }
-    $total = 0.0
-    foreach ($t in $Tools) {
-        if ($t.Status -ne 'PASS' -and $sizes.ContainsKey($t.Id)) {
-            $total += [double]$sizes[$t.Id]
-        }
-    }
-    if ($total -lt 0.1) { $total = 0.1 }
-    return [math]::Round($total, 1)
-}
-
 function Get-SetupEnvironmentStatus {
     param(
         [Parameter(Mandatory = $true)]
@@ -383,16 +351,9 @@ function Get-SetupEnvironmentStatus {
         })
     }
 
-    $toolArray = $tools.ToArray()
-    $storage = Get-SetupStorageInfo
-    $estimatedGb = Get-SetupEstimatedInstallGb -Tools $toolArray
-
     return [pscustomobject]@{
-        WingetAvailable     = $wingetAvailable
-        StorageDrive        = $storage.Drive
-        StorageFreeGb       = $storage.FreeGb
-        EstimatedRequiredGb = $estimatedGb
-        Tools               = $toolArray
+        WingetAvailable = $wingetAvailable
+        Tools           = $tools.ToArray()
     }
 }
 
@@ -537,7 +498,7 @@ function Copy-SetupPackageDirectory {
         }
     } catch {
         $errMsg = $_.Exception.Message
-        if (Test-Path -LiteralPath $backup -and -not (Test-Path -LiteralPath $dst)) {
+        if ((Test-Path -LiteralPath $backup) -and -not (Test-Path -LiteralPath $dst)) {
             Move-Item -LiteralPath $backup -Destination $dst -Force -ErrorAction SilentlyContinue
         }
         if (Test-Path -LiteralPath $stage) {
@@ -761,7 +722,7 @@ function Get-SetupAgentStatus {
     $agents = [System.Collections.Generic.List[object]]::new()
 
     # 1. Claude Code
-    $claudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+    $claudeCmd = Resolve-SetupCliPath -Name 'claude'
     $claudeInfo = Get-SetupClaudePluginInfo -ClaudePluginsFile $ClaudePluginsFile
     $claudeInstalled = [bool]$claudeInfo.Installed
     $claudeVersion = [string]$claudeInfo.Version
@@ -775,12 +736,12 @@ function Get-SetupAgentStatus {
         NeedsUpdate      = (& $testNeedsUpdate $claudeInstalled $claudeVersion $targetVersion)
         CanInstall       = [bool]$claudeCmd
         CanUninstall     = [bool]$claudeCmd -and $claudeInstalled
-        Detail           = if ($claudeCmd) { $claudeCmd.Source } else { 'claude CLI not found' }
+        Detail           = if ($claudeCmd) { $claudeCmd } else { 'claude CLI not found' }
         DocsUrl          = 'https://code.claude.com/docs/en/setup'
     })
 
     # 2. Codex
-    $codexCmd = Get-Command codex -ErrorAction SilentlyContinue
+    $codexCmd = Resolve-SetupCliPath -Name 'codex'
     $codexInfo = Get-SetupCodexPluginInfo -CodexDir $CodexDir
     $codexInstalled = [bool]$codexInfo.Installed
     $codexVersion = [string]$codexInfo.Version
@@ -794,12 +755,15 @@ function Get-SetupAgentStatus {
         NeedsUpdate      = (& $testNeedsUpdate $codexInstalled $codexVersion $targetVersion)
         CanInstall       = [bool]$codexCmd
         CanUninstall     = [bool]$codexCmd -and $codexInstalled
-        Detail           = if ($codexCmd) { $codexCmd.Source } else { 'codex CLI not found' }
+        Detail           = if ($codexCmd) { $codexCmd } else { 'codex CLI not found' }
         DocsUrl          = 'https://developers.openai.com/codex/'
     })
 
     # 3. Antigravity
-    $agyDetected = (Test-SetupPath -LiteralPath (Join-Path $env:USERPROFILE '.gemini') -PathType Container) -or [bool](Get-Command agy -ErrorAction SilentlyContinue)
+    # ~/.gemini alone is not enough: Gemini CLI creates it too.
+    $agyDetected = (Test-SetupPath -LiteralPath (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity\Antigravity.exe') -PathType Leaf) -or
+        (Test-SetupPath -LiteralPath (Join-Path $env:USERPROFILE '.gemini\antigravity') -PathType Container) -or
+        [bool](Get-Command antigravity, agy -ErrorAction SilentlyContinue)
     $agyManifest = Join-Path $AntigravityTargetDir '.antigravity-plugin\plugin.json'
     $agyInstalled = $false
     $agyVersion = ''
@@ -818,7 +782,7 @@ function Get-SetupAgentStatus {
         InstalledVersion = $agyVersion
         TargetVersion    = $targetVersion
         NeedsUpdate      = (& $testNeedsUpdate $agyInstalled $agyVersion $targetVersion)
-        CanInstall       = $true
+        CanInstall       = [bool]$agyDetected -or $agyInstalled
         CanUninstall     = $agyInstalled
         Detail           = $AntigravityTargetDir
         DocsUrl          = 'https://antigravity.google/'
@@ -977,8 +941,7 @@ function Install-SetupPluginForAgent {
         'claude' {
             $claudeBin = $ClaudeExe
             if (-not $claudeBin) {
-                $cmd = Get-Command claude -ErrorAction SilentlyContinue
-                if ($cmd) { $claudeBin = $cmd.Source }
+                $claudeBin = Resolve-SetupCliPath -Name 'claude'
             }
             if (-not $claudeBin) {
                 return [pscustomobject]@{ Success = $false; Message = 'claude CLI not found'; NextStepKey = 'claude'; Output = '' }
@@ -1046,13 +1009,13 @@ function Install-SetupPluginForAgent {
             }
         }
         'codex' {
-            $cmd = Get-Command codex -ErrorAction SilentlyContinue
-            if (-not $cmd) {
+            $codexBin = Resolve-SetupCliPath -Name 'codex'
+            if (-not $codexBin) {
                 return [pscustomobject]@{ Success = $false; Message = 'codex CLI not found'; NextStepKey = 'codex'; Output = '' }
             }
-            $r1 = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'marketplace', 'add', $sourceArg) -LogCallback $LogCallback
+            $r1 = Invoke-SetupProcess -FilePath $codexBin -Arguments @('plugin', 'marketplace', 'add', $sourceArg) -LogCallback $LogCallback
             if ($r1.ExitCode -ne 0) {
-                $r1 = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'marketplace', 'upgrade', $script:SetupPackageName) -LogCallback $LogCallback
+                $r1 = Invoke-SetupProcess -FilePath $codexBin -Arguments @('plugin', 'marketplace', 'upgrade', $script:SetupPackageName) -LogCallback $LogCallback
             }
             return [pscustomobject]@{
                 Success     = ($r1.ExitCode -eq 0)
@@ -1151,12 +1114,12 @@ function Uninstall-SetupPluginForAgent {
             return [pscustomobject]@{ Success = $true; Message = "Removed $dst"; Output = $dst }
         }
         'claude' {
-            $cmd = Get-Command claude -ErrorAction SilentlyContinue
-            if (-not $cmd) {
+            $claudeBin = Resolve-SetupCliPath -Name 'claude'
+            if (-not $claudeBin) {
                 return [pscustomobject]@{ Success = $false; Message = 'claude CLI not found'; Output = '' }
             }
             $pluginSpec = "$($script:SetupPackageName)@$($script:SetupPackageName)"
-            $res = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'uninstall', $pluginSpec) -LogCallback $LogCallback
+            $res = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'uninstall', $pluginSpec) -LogCallback $LogCallback
             return [pscustomobject]@{
                 Success = ($res.ExitCode -eq 0)
                 Message = if ($res.ExitCode -eq 0) { 'Removed from Claude Code.' } else { $res.Output }
@@ -1164,11 +1127,11 @@ function Uninstall-SetupPluginForAgent {
             }
         }
         'codex' {
-            $cmd = Get-Command codex -ErrorAction SilentlyContinue
-            if (-not $cmd) {
+            $codexBin = Resolve-SetupCliPath -Name 'codex'
+            if (-not $codexBin) {
                 return [pscustomobject]@{ Success = $false; Message = 'codex CLI not found'; Output = '' }
             }
-            $res = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'marketplace', 'remove', $script:SetupPackageName) -LogCallback $LogCallback
+            $res = Invoke-SetupProcess -FilePath $codexBin -Arguments @('plugin', 'marketplace', 'remove', $script:SetupPackageName) -LogCallback $LogCallback
             return [pscustomobject]@{
                 Success = ($res.ExitCode -eq 0)
                 Message = if ($res.ExitCode -eq 0) { 'Removed Codex marketplace.' } else { $res.Output }

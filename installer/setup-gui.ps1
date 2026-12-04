@@ -133,6 +133,7 @@ $state = @{
     WorkerPs       = $null
     WorkerHandle   = $null
     WorkerDone     = $null
+    WorkerContext  = $null
     LogQueue       = [System.Collections.Concurrent.ConcurrentQueue[string]]::new()
 }
 
@@ -195,7 +196,10 @@ function Start-AsyncTask {
         [string]$Detail,
         [scriptblock]$WorkScript,
         [hashtable]$Params = @{},
-        [scriptblock]$OnComplete
+        [scriptblock]$OnComplete,
+        # Handed to OnComplete as its third argument. OnComplete runs later from the timer tick,
+        # where variables of the click handler that started the task no longer exist.
+        $Context = $null
     )
     if ($state.Busy) { return }
     Set-BusyState -IsBusy $true -Title $Title -Detail $Detail
@@ -220,6 +224,7 @@ function Start-AsyncTask {
 
     $state.WorkerPs = $ps
     $state.WorkerDone = $OnComplete
+    $state.WorkerContext = $Context
     $state.WorkerHandle = $ps.BeginInvoke()
 }
 
@@ -234,9 +239,11 @@ $pollTimer.Add_Tick({
         $ps = $state.WorkerPs
         $handle = $state.WorkerHandle
         $cb = $state.WorkerDone
+        $ctx = $state.WorkerContext
         $state.WorkerPs = $null
         $state.WorkerHandle = $null
         $state.WorkerDone = $null
+        $state.WorkerContext = $null
 
         $result = $null
         $err = $null
@@ -261,7 +268,7 @@ $pollTimer.Add_Tick({
         }
         Set-BusyState -IsBusy $false
         if ($err) { Append-Log "ERROR: $err" }
-        if ($cb) { & $cb $result $err }
+        if ($cb) { & $cb $result $err $ctx }
     }
 })
 $pollTimer.Start()
@@ -362,14 +369,14 @@ function New-EnvToolRow {
                 Start-AsyncTask -Title ($curL.env.installingTool -f $info.Label) -Detail "winget install --id $($info.WingetId) -e" -WorkScript {
                     param($WingetId, $LogCallback)
                     Install-SetupToolWithWinget -WingetId $WingetId -LogCallback $LogCallback
-                } -Params @{ WingetId = $info.WingetId } -OnComplete {
-                    param($res, $err)
+                } -Params @{ WingetId = $info.WingetId } -Context $info -OnComplete {
+                    param($res, $err, $ctx)
                     $afterL = $state.Locale
                     if ($res -and $res.Success) {
-                        Append-Log ($afterL.env.installOk -f $info.Label)
+                        Append-Log ($afterL.env.installOk -f $ctx.Label)
                     } else {
                         $code = if ($res) { $res.ExitCode } else { -1 }
-                        $failMsg = ($afterL.env.installFail -f $info.Label, $code)
+                        $failMsg = ($afterL.env.installFail -f $ctx.Label, $code)
                         Append-Log $failMsg
                         [System.Windows.MessageBox]::Show($failMsg, $afterL.errors.genericTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
                     }
@@ -395,20 +402,12 @@ function New-EnvToolRow {
 }
 
 function Render-EnvironmentPanel {
-    $L = $state.Locale
     $leftPanel = Find-Ui 'PanelEnvLeft'
     $rightPanel = Find-Ui 'PanelEnvRight'
     $leftPanel.Children.Clear()
     $rightPanel.Children.Clear()
 
-    if (-not $state.EnvStatus) {
-        (Find-Ui 'TxtStorageFree').Text = $L.env.storagePending
-        (Find-Ui 'TxtStorageRequired').Text = $L.env.storageRequiredPending
-        return
-    }
-
-    (Find-Ui 'TxtStorageFree').Text = ($L.env.storageFree -f $state.EnvStatus.StorageFreeGb, $state.EnvStatus.StorageDrive)
-    (Find-Ui 'TxtStorageRequired').Text = ($L.env.storageRequired -f $state.EnvStatus.EstimatedRequiredGb)
+    if (-not $state.EnvStatus) { return }
 
     $tools = @($state.EnvStatus.Tools)
     for ($i = 0; $i -lt $tools.Count; $i++) {
@@ -515,18 +514,17 @@ function Render-AgentCards {
                 param($s, $e)
                 $ag = $s.Tag
                 $curL = $state.Locale
-                $srcMode = if ((Find-Ui 'RadSourceLocal').IsChecked) { 'local' } else { 'github' }
                 Start-AsyncTask -Title ($curL.agents.workingInstall -f $ag.DisplayName) -Detail $curL.busy.wait -WorkScript {
-                    param($AgentId, $Root, $Mode, $LogCallback)
-                    Install-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -SourceMode $Mode -LogCallback $LogCallback
-                } -Params @{ AgentId = $ag.Id; Root = $packageRoot; Mode = $srcMode } -OnComplete {
-                    param($res, $err)
+                    param($AgentId, $Root, $LogCallback)
+                    Install-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -SourceMode 'github' -LogCallback $LogCallback
+                } -Params @{ AgentId = $ag.Id; Root = $packageRoot } -Context $ag -OnComplete {
+                    param($res, $err, $ctx)
                     if ($res -and $res.Success) {
-                        Append-Log "$($ag.DisplayName): $($res.Message)"
-                        [System.Windows.MessageBox]::Show($res.Message, $ag.DisplayName, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Information) | Out-Null
+                        Append-Log "$($ctx.DisplayName): $($res.Message)"
+                        [System.Windows.MessageBox]::Show($res.Message, $ctx.DisplayName, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Information) | Out-Null
                     } else {
                         $m = if ($res -and $res.Message) { $res.Message } else { $err }
-                        Append-Log "ERROR ($($ag.DisplayName)): $m"
+                        Append-Log "ERROR ($($ctx.DisplayName)): $m"
                         [System.Windows.MessageBox]::Show($m, $state.Locale.errors.genericTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
                     }
                     Invoke-AgentScan
@@ -557,10 +555,10 @@ function Render-AgentCards {
                 Start-AsyncTask -Title ($curL.agents.workingUninstall -f $ag.DisplayName) -Detail $curL.busy.wait -WorkScript {
                     param($AgentId, $Root, $LogCallback)
                     Uninstall-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -LogCallback $LogCallback
-                } -Params @{ AgentId = $ag.Id; Root = $packageRoot } -OnComplete {
-                    param($res, $err)
+                } -Params @{ AgentId = $ag.Id; Root = $packageRoot } -Context $ag -OnComplete {
+                    param($res, $err, $ctx)
                     if ($res -and $res.Success) {
-                        Append-Log "$($ag.DisplayName): $($res.Message)"
+                        Append-Log "$($ctx.DisplayName): $($res.Message)"
                     } else {
                         $m = if ($res -and $res.Message) { $res.Message } else { $err }
                         [System.Windows.MessageBox]::Show($m, $state.Locale.errors.genericTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
@@ -762,14 +760,9 @@ function Render-UpgradeSlide {
     (Find-Ui 'ExpUpgradePrompt').Header = $U.promptExpander
     (Find-Ui 'BtnCopyUpgradePrompt').Content = $U.btnCopyPrompt
     (Find-Ui 'TxtUpgradeCopyHint').Text = ''
-    (Find-Ui 'TxtUpgradeSourceLabel').Text = $U.sourceLabel
-    (Find-Ui 'RadUpgradeSourceGithub').Content = $U.sourceGithub
-    (Find-Ui 'RadUpgradeSourceLocal').Content = $U.sourceLocal
 
     $outdatedList = if ($summary -and $summary.OutdatedAgents) { @($summary.OutdatedAgents) } else { @() }
     $autoOutdated = @($outdatedList | Where-Object { $_.CanInstall })
-    $needsSourceSelector = (@($autoOutdated | Where-Object { $_.Id -eq 'claude' -or $_.Id -eq 'codex' }).Count -gt 0)
-    (Find-Ui 'PanelUpgradeSource').Visibility = if ($hasOutdated -and $needsSourceSelector) { 'Visible' } else { 'Collapsed' }
 
     if ($hasOutdated) {
         (Find-Ui 'BtnUpgradeAll').Visibility = 'Visible'
@@ -858,17 +851,16 @@ function Render-UpgradeSlide {
                 param($s, $e)
                 $targetAg = $s.Tag
                 $curL = $state.Locale
-                $srcMode = if ((Find-Ui 'RadUpgradeSourceLocal').IsChecked) { 'local' } else { 'github' }
                 Start-AsyncTask -Title ($curL.upgrade.workingOne -f $targetAg.DisplayName) -Detail $curL.busy.wait -WorkScript {
-                    param($AgentId, $Root, $Mode, $LogCallback)
-                    Install-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -SourceMode $Mode -LogCallback $LogCallback
-                } -Params @{ AgentId = $targetAg.Id; Root = $packageRoot; Mode = $srcMode } -OnComplete {
-                    param($res, $err)
+                    param($AgentId, $Root, $LogCallback)
+                    Install-SetupPluginForAgent -AgentId $AgentId -PackageRoot $Root -SourceMode 'github' -LogCallback $LogCallback
+                } -Params @{ AgentId = $targetAg.Id; Root = $packageRoot } -Context $targetAg -OnComplete {
+                    param($res, $err, $ctx)
                     if ($res -and $res.Success) {
-                        Append-Log "$($targetAg.DisplayName): $($res.Message)"
+                        Append-Log "$($ctx.DisplayName): $($res.Message)"
                     } else {
                         $m = if ($res -and $res.Message) { $res.Message } else { $err }
-                        Append-Log "ERROR ($($targetAg.DisplayName)): $m"
+                        Append-Log "ERROR ($($ctx.DisplayName)): $m"
                         [System.Windows.MessageBox]::Show($m, $state.Locale.errors.genericTitle, [System.Windows.MessageBoxButton]::OK, [System.Windows.MessageBoxImage]::Warning) | Out-Null
                     }
                     Invoke-UpgradeScan
@@ -1022,9 +1014,6 @@ function Apply-Localization {
     (Find-Ui 'TxtAiCopyHint').Text = ''
     (Find-Ui 'BtnCopyAiSetupPrompt').Content = $L.agents.btnCopy
     (Find-Ui 'ExpDirectInstall').Header = $L.agents.directExpander
-    (Find-Ui 'TxtAgentsSourceLabel').Text = $L.agents.sourceLabel
-    (Find-Ui 'RadSourceGithub').Content = $L.agents.sourceGithub
-    (Find-Ui 'RadSourceLocal').Content = $L.agents.sourceLocal
     (Find-Ui 'BtnAgentsRefresh').Content = $L.agents.refresh
 
     # Slide 4
@@ -1197,13 +1186,12 @@ for ($i = 0; $i -lt $dots.Count; $i++) {
     $targets = @($state.UpgradeSummary.OutdatedAgents | Where-Object { $_.CanInstall } | ForEach-Object { [string]$_.Id })
     if ($targets.Count -eq 0) { return }
     $curL = $state.Locale
-    $srcMode = if ((Find-Ui 'RadUpgradeSourceLocal').IsChecked) { 'local' } else { 'github' }
     Start-AsyncTask -Title $curL.upgrade.workingAll -Detail $curL.busy.wait -WorkScript {
-        param($AgentIds, $Root, $Mode, $LogCallback)
+        param($AgentIds, $Root, $LogCallback)
         $results = [System.Collections.Generic.List[object]]::new()
         foreach ($aid in @($AgentIds)) {
             & $LogCallback "Updating plugin for $aid..."
-            $r = Install-SetupPluginForAgent -AgentId $aid -PackageRoot $Root -SourceMode $Mode -LogCallback $LogCallback
+            $r = Install-SetupPluginForAgent -AgentId $aid -PackageRoot $Root -SourceMode 'github' -LogCallback $LogCallback
             $results.Add([pscustomobject]@{
                 AgentId = $aid
                 Success = [bool]($r -and $r.Success)
@@ -1211,7 +1199,7 @@ for ($i = 0; $i -lt $dots.Count; $i++) {
             })
         }
         return $results.ToArray()
-    } -Params @{ AgentIds = $targets; Root = $packageRoot; Mode = $srcMode } -OnComplete {
+    } -Params @{ AgentIds = $targets; Root = $packageRoot } -OnComplete {
         param($res, $err)
         $failed = @()
         foreach ($item in @($res)) {

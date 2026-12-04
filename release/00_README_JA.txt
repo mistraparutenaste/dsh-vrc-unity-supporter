@@ -40,7 +40,6 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
   ダウンロードした ZIP を右クリック → プロパティ → 下の「許可する」に
   チェック → OK を押してから展開してください。
   展開したフォルダは、消さない場所（例: ドキュメントの中）に置いてください。
-  Claude Code と Codex は、このフォルダからプラグインを読み込みます。
 
 
 ■ 導入方法

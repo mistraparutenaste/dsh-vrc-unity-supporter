@@ -92,10 +92,7 @@ class SetupGuiTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         data = json.loads(res.stdout)
         self.assertIsInstance(data["WingetAvailable"], bool)
-        self.assertIn("StorageFreeGb", data)
-        self.assertIn("EstimatedRequiredGb", data)
-        self.assertGreaterEqual(float(data["StorageFreeGb"]), 0.0)
-        self.assertGreater(float(data["EstimatedRequiredGb"]), 0.0)
+        self.assertNotIn("StorageFreeGb", data)
         ids = [item["Id"] for item in data["Tools"]]
         self.assertEqual(
             ids,
@@ -255,10 +252,13 @@ class SetupGuiTests(unittest.TestCase):
             "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
             "$names = @('Slide1Welcome','Slide2Env','Slide3Agents','Slide4Project','Slide5Done',\n"
             "           'ChkAgreeTerms','BtnViewTerms','BtnWelcomeStart',\n"
-            "           'TxtStorageFree','TxtStorageRequired','PanelEnvLeft','PanelEnvRight',\n"
+            "           'PanelEnvLeft','PanelEnvRight',\n"
             "           'TxtAiSetupPromptBox','BtnCopyAiSetupPrompt','ExpDirectInstall','PanelAgentCards',\n"
             "           'Dot0','Dot1','Dot2','Dot3','Dot4','BtnBack','BtnNext','BtnSkip','BtnToggleLog','LogDrawer')\n"
-            "$removed = @('TxtHeaderTitle','TxtHeaderVersion','TxtProjectReadonly')\n"
+            "$removed = @('TxtHeaderTitle','TxtHeaderVersion','TxtProjectReadonly',\n"
+            "             'TxtStorageFree','TxtStorageRequired',\n"
+            "             'PanelUpgradeSource','RadUpgradeSourceGithub','RadUpgradeSourceLocal','TxtUpgradeSourceLabel',\n"
+            "             'RadSourceGithub','RadSourceLocal','TxtAgentsSourceLabel')\n"
             "$missing = @($names | Where-Object { -not $win.FindName($_) })\n"
             "$stillPresent = @($removed | Where-Object { $win.FindName($_) })\n"
             "@{ missing = $missing; stillPresent = $stillPresent } | ConvertTo-Json -Compress\n"
@@ -453,7 +453,6 @@ class SetupGuiTests(unittest.TestCase):
             "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
             "$names = @('SlideUpgrade','SlideUpgradeTransform','ScrollSlideUpgrade',\n"
             "           'TxtUpgradeHeading','TxtUpgradeSubtitle','PanelUpgradeAgents',\n"
-            "           'PanelUpgradeSource','RadUpgradeSourceGithub','RadUpgradeSourceLocal',\n"
             "           'BtnUpgradeAll','BtnUpgradeRefresh','BtnUpgradeToNormal','BtnUpgradeClose',\n"
             "           'ExpUpgradePrompt','TxtUpgradePromptBox','BtnCopyUpgradePrompt','TxtUpgradeCopyHint',\n"
             "           'PanelNavDots')\n"
@@ -755,6 +754,156 @@ class SetupGuiTests(unittest.TestCase):
         self.assertTrue(data["isGrad"])
         self.assertEqual(data["stops"], ["#FF1D5488", "#FF2982C4", "#FF33A09E"])
         self.assertTrue(data["hasShadow"])
+
+    def test_on_complete_callbacks_only_use_variables_that_exist_when_they_run(self):
+        # OnComplete runs later from the DispatcherTimer tick, not inside the click handler that
+        # started the task. A click-handler local used there is unset, which under strict mode throws
+        # out of ShowDialog and closes the window. Such values must come through -Context.
+        script = (
+            "$path = '__GUI__'\n"
+            "$errs = $null\n"
+            "$ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errs)\n"
+            "function Get-OwnerBlock($node) { $p = $node.Parent; while ($p -and -not ($p -is [System.Management.Automation.Language.ScriptBlockAst])) { $p = $p.Parent }; return $p }\n"
+            "$scriptVars = @{}\n"
+            "foreach ($p in $ast.ParamBlock.Parameters) { $scriptVars[$p.Name.VariablePath.UserPath.ToLowerInvariant()] = 1 }\n"
+            "foreach ($a in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [System.Management.Automation.Language.VariableExpressionAst] }, $true)) {\n"
+            "  if ((Get-OwnerBlock $a) -eq $ast) { $scriptVars[$a.Left.VariablePath.UserPath.ToLowerInvariant()] = 1 }\n"
+            "}\n"
+            "$auto = @('_', 'psitem', 'null', 'true', 'false', 'args', 'matches', 'error')\n"
+            "$blocks = 0\n"
+            "$problems = @()\n"
+            "foreach ($cmd in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Start-AsyncTask' }, $true)) {\n"
+            "  $els = $cmd.CommandElements\n"
+            "  for ($i = 0; $i -lt $els.Count - 1; $i++) {\n"
+            "    if (-not ($els[$i] -is [System.Management.Automation.Language.CommandParameterAst] -and $els[$i].ParameterName -eq 'OnComplete')) { continue }\n"
+            "    $sb = $els[$i + 1].ScriptBlock\n"
+            "    $blocks++\n"
+            "    $local = @{}\n"
+            "    if ($sb.ParamBlock) { foreach ($p in $sb.ParamBlock.Parameters) { $local[$p.Name.VariablePath.UserPath.ToLowerInvariant()] = 1 } }\n"
+            "    foreach ($a in $sb.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [System.Management.Automation.Language.VariableExpressionAst] }, $true)) { $local[$a.Left.VariablePath.UserPath.ToLowerInvariant()] = 1 }\n"
+            "    foreach ($f in $sb.FindAll({ param($n) $n -is [System.Management.Automation.Language.ForEachStatementAst] }, $true)) { $local[$f.Variable.VariablePath.UserPath.ToLowerInvariant()] = 1 }\n"
+            "    foreach ($v in $sb.FindAll({ param($n) $n -is [System.Management.Automation.Language.VariableExpressionAst] }, $true)) {\n"
+            "      if ($v.VariablePath.IsDriveQualified) { continue }\n"
+            "      $name = $v.VariablePath.UserPath.ToLowerInvariant() -replace '^script:', ''\n"
+            "      if ($auto -contains $name -or $local.ContainsKey($name) -or $scriptVars.ContainsKey($name)) { continue }\n"
+            "      $problems += ('line ' + $v.Extent.StartLineNumber + ': $' + $name)\n"
+            "    }\n"
+            "  }\n"
+            "}\n"
+            "@{ parseErrors = @($errs).Count; blocks = $blocks; problems = @($problems) } | ConvertTo-Json -Compress\n"
+        ).replace("__GUI__", str(INSTALLER / "setup-gui.ps1"))
+        res = run_ps(script)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["parseErrors"], 0)
+        self.assertGreaterEqual(data["blocks"], 8)
+        self.assertEqual(data["problems"], [], "OnComplete uses variables that are unset when it runs")
+
+    def test_input_controls_use_body_text_colour_regardless_of_system_colours(self):
+        # On PCs whose system text colour is white, unstyled TextBox / ComboBox text was invisible.
+        xaml_path = INSTALLER / "setup-ui.xaml"
+        res = run_ps(
+            "Add-Type -AssemblyName PresentationFramework\n"
+            f"$raw = Get-Content -LiteralPath '{xaml_path}' -Raw -Encoding UTF8\n"
+            "$win = [Windows.Markup.XamlReader]::Parse($raw)\n"
+            "$out = @{}\n"
+            "foreach ($n in @('TxtStarterPromptPreview','TxtProjectPath','CmbStarterPrompts','TxtAiSetupPromptBox','TxtUpgradePromptBox')) {\n"
+            "  $out[$n] = $win.FindName($n).Foreground.ToString()\n"
+            "}\n"
+            "$out | ConvertTo-Json -Compress\n"
+        )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        data = json.loads(res.stdout)
+        for name in ("TxtStarterPromptPreview", "TxtProjectPath", "CmbStarterPrompts"):
+            self.assertEqual(data[name], "#FF2D3F52", name)
+        for name, colour in data.items():
+            self.assertNotEqual(colour, "#FFFFFFFF", name)
+
+    def test_cli_resolution_skips_npm_powershell_shim(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_cli_") as tmp:
+            bin_dir = Path(tmp)
+            (bin_dir / "dshfakecli.ps1").write_text("Write-Output from-ps1\n", encoding="utf-8")
+            (bin_dir / "dshfakecli.cmd").write_text("@echo from-cmd\r\n", encoding="ascii")
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"$env:PATH = '{bin_dir};' + $env:PATH\n"
+                "$plain = (Get-Command dshfakecli).Source\n"
+                "$resolved = Resolve-SetupCliPath -Name 'dshfakecli'\n"
+                "$run = Invoke-SetupProcess -FilePath $resolved\n"
+                "@{ plain = $plain; resolved = $resolved; exit = $run.ExitCode; output = $run.Output;\n"
+                "   missing = (Resolve-SetupCliPath -Name 'dsh-no-such-cli-xyz') } | ConvertTo-Json -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            self.assertTrue(data["plain"].lower().endswith(".ps1"), data["plain"])
+            self.assertTrue(data["resolved"].lower().endswith(".cmd"), data["resolved"])
+            self.assertEqual(data["exit"], 0)
+            self.assertIn("from-cmd", data["output"])
+            self.assertIsNone(data["missing"])
+
+    def test_package_copy_restores_previous_folder_when_swap_fails(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_rollback_") as tmp:
+            src = Path(tmp) / "src"
+            (src / "skills").mkdir(parents=True)
+            (src / "skills" / "new.txt").write_text("new", encoding="utf-8")
+            parent = Path(tmp) / "plugins"
+            target = parent / "dsh-vrc-unity-supporter"
+            target.mkdir(parents=True)
+            (target / "marker.txt").write_text("old", encoding="utf-8")
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                "$script:moveCalls = 0\n"
+                "function Move-Item {\n"
+                "  param([string]$LiteralPath, [string]$Destination, [switch]$Force, $ErrorAction)\n"
+                "  $script:moveCalls++\n"
+                "  if ($script:moveCalls -eq 2) { throw 'simulated failure while swapping in the new folder' }\n"
+                "  Microsoft.PowerShell.Management\\Move-Item -LiteralPath $LiteralPath -Destination $Destination -Force\n"
+                "}\n"
+                f"Copy-SetupPackageDirectory -PackageRoot '{src}' -TargetDir '{target}' | ConvertTo-Json -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            self.assertFalse(data["Success"])
+            self.assertIn("simulated failure", data["Message"])
+            self.assertEqual((target / "marker.txt").read_text(encoding="utf-8"), "old")
+            leftovers = [p.name for p in parent.iterdir() if p.name.startswith(".dsh-")]
+            self.assertEqual(leftovers, [])
+
+    def test_antigravity_needs_the_app_before_offering_install(self):
+        import os
+        with tempfile.TemporaryDirectory(prefix="dsh_setup_agy_detect_") as tmp:
+            home = Path(tmp) / "home"
+            local = Path(tmp) / "local"
+            home.mkdir()
+            local.mkdir()
+            system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                "function Get-Agy { (Get-SetupAgentStatus -PackageRoot '" + str(ROOT) + "') | Where-Object { $_.Id -eq 'antigravity' } }\n"
+                "$none = Get-Agy\n"
+                f"$null = New-Item -ItemType Directory -Force -Path '{home / '.gemini'}'\n"
+                "$geminiOnly = Get-Agy\n"
+                f"$null = New-Item -ItemType Directory -Force -Path '{local / 'Programs' / 'Antigravity'}'\n"
+                f"Set-Content -LiteralPath '{local / 'Programs' / 'Antigravity' / 'Antigravity.exe'}' -Value 'dummy'\n"
+                "$app = Get-Agy\n"
+                "@{\n"
+                "  none = @{ detected = $none.AppDetected; canInstall = $none.CanInstall };\n"
+                "  geminiOnly = @{ detected = $geminiOnly.AppDetected; canInstall = $geminiOnly.CanInstall };\n"
+                "  app = @{ detected = $app.AppDetected; canInstall = $app.CanInstall; installed = $app.PluginInstalled }\n"
+                "} | ConvertTo-Json -Compress -Depth 3\n",
+                env_extra={
+                    "USERPROFILE": str(home),
+                    "LOCALAPPDATA": str(local),
+                    "PATH": f"{system32};{system32 / 'WindowsPowerShell' / 'v1.0'}",
+                },
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            self.assertEqual(data["none"], {"detected": False, "canInstall": False})
+            self.assertEqual(data["geminiOnly"], {"detected": False, "canInstall": False})
+            self.assertTrue(data["app"]["detected"])
+            self.assertTrue(data["app"]["canInstall"])
+            self.assertFalse(data["app"]["installed"])
 
 
 if __name__ == "__main__":
