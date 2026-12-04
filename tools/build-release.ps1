@@ -70,6 +70,9 @@ $files = @(Invoke-Git (@('ls-files', '-co', '--exclude-standard', '--') + $inclu
     } | Sort-Object -Unique
 $stage = Join-Path $env:TEMP ("dsh-release-" + [guid]::NewGuid().ToString('N'))
 $scriptRoot = Join-Path $stage 'Script'
+# Entry names are kept here rather than cut from FullName: %TEMP% can be an 8.3 short path
+# (C:\Users\RUNNER~1\...) while Get-ChildItem reports the long one, which shifts the cut.
+$entries = New-Object System.Collections.Generic.List[object]
 try {
     foreach ($rel in $files) {
         $source = Join-Path $root $rel
@@ -77,6 +80,7 @@ try {
         $target = Join-Path $scriptRoot $rel
         $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target)
         Copy-Item -LiteralPath $source -Destination $target
+        $entries.Add(@($target, ('Script/' + $rel.Replace('\', '/'))))
     }
 
     # 4. Top-level Installer.bat (ASCII-only, CRLF) launching Script\installer\setup-gui.ps1.
@@ -85,12 +89,16 @@ try {
         'rem Launch the VRChat Avatar (Unity) graphical setup wizard.'
         'start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0Script\installer\setup-gui.ps1" %*'
     ) -join "`r`n"
-    [IO.File]::WriteAllText((Join-Path $stage 'Installer.bat'), ($launcher + "`r`n"), [System.Text.Encoding]::ASCII)
+    $batPath = Join-Path $stage 'Installer.bat'
+    [IO.File]::WriteAllText($batPath, ($launcher + "`r`n"), [System.Text.Encoding]::ASCII)
+    $entries.Add(@($batPath, 'Installer.bat'))
 
     # 5. The README for ZIP package users: version filled in, CRLF and a BOM so Notepad shows it right.
     $readme = Get-Content (Join-Path $root 'release\00_README_JA.txt') -Raw -Encoding UTF8
     $readme = ($readme -replace '\{\{VERSION\}\}', $version) -replace "\r?\n", "`r`n"
-    [IO.File]::WriteAllText((Join-Path $stage 'りーどみー.txt'), $readme, (New-Object Text.UTF8Encoding $true))
+    $readmePath = Join-Path $stage 'りーどみー.txt'
+    [IO.File]::WriteAllText($readmePath, $readme, (New-Object Text.UTF8Encoding $true))
+    $entries.Add(@($readmePath, 'りーどみー.txt'))
 
     # 6. Zip with UTF-8 entry names and forward slashes (Windows and other unzip tools both read them).
     $null = New-Item -ItemType Directory -Force -Path $OutDir
@@ -99,10 +107,9 @@ try {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create, [System.Text.Encoding]::UTF8)
     try {
-        foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
-            $entry = $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
+        foreach ($item in $entries) {
             $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                $zip, $file.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal)
+                $zip, $item[0], $item[1], [IO.Compression.CompressionLevel]::Optimal)
         }
     } finally { $zip.Dispose() }
 } finally {
@@ -120,5 +127,5 @@ try {
 }
 $size = [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1KB)
 if ($dirty.Count -gt 0) { Write-Host 'build-release: PREVIEW built from uncommitted changes' -ForegroundColor Yellow }
-Write-Host "build-release: $zipPath ($size KB, $($files.Count + 2) files)" -ForegroundColor Green
+Write-Host "build-release: $zipPath ($size KB, $($entries.Count) files)" -ForegroundColor Green
 Write-Host "sha256: $hash"

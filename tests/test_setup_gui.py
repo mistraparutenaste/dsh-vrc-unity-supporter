@@ -466,8 +466,18 @@ class SetupGuiTests(unittest.TestCase):
     def test_build_release_zip_has_expected_top_level_layout_and_valid_launcher(self):
         pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         version = pkg["version"]
+        import ctypes
+        import os
+
         with tempfile.TemporaryDirectory(prefix="dsh_release_zip_") as tmp:
             out_dir = Path(tmp) / "out"
+            # Build with %TEMP% as an 8.3 short path, as on the CI runner (C:\Users\RUNNER~1\...).
+            long_temp = Path(tmp) / "long-temp-folder-name"
+            long_temp.mkdir()
+            buf = ctypes.create_unicode_buffer(1024)
+            short_len = ctypes.windll.kernel32.GetShortPathNameW(str(long_temp), buf, len(buf))
+            short_temp = buf.value if short_len else str(long_temp)
+            env = dict(os.environ, TEMP=short_temp, TMP=short_temp)
             res = subprocess.run(
                 [
                     "powershell.exe",
@@ -481,6 +491,7 @@ class SetupGuiTests(unittest.TestCase):
                     "-AllowDirty",
                 ],
                 cwd=ROOT,
+                env=env,
                 capture_output=True,
                 encoding="utf-8",
                 errors="replace",
