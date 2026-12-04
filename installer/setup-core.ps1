@@ -458,12 +458,13 @@ function Test-SetupPathsOverlap {
     return $false
 }
 
-function Copy-SetupAntigravityPlugin {
+function Copy-SetupPackageDirectory {
     param(
         [Parameter(Mandatory = $true)]
         [string]$PackageRoot,
         [Parameter(Mandatory = $true)]
         [string]$TargetDir,
+        [string]$Label = 'plugin',
         [scriptblock]$LogCallback
     )
     $src = [System.IO.Path]::GetFullPath($PackageRoot)
@@ -487,7 +488,7 @@ function Copy-SetupAntigravityPlugin {
     $excludeDirs = @('.git', 'dist', 'tests', 'node_modules', '__pycache__')
 
     try {
-        if ($LogCallback) { & $LogCallback "Staging Antigravity plugin to $stage..." }
+        if ($LogCallback) { & $LogCallback "Staging $Label to $stage..." }
         $null = New-Item -ItemType Directory -Force -Path $stage
 
         $srcPrefix = $src.TrimEnd('\') + '\'
@@ -528,7 +529,7 @@ function Copy-SetupAntigravityPlugin {
             Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
         }
 
-        if ($LogCallback) { & $LogCallback "Installed Antigravity plugin to $dst" }
+        if ($LogCallback) { & $LogCallback "Installed $Label to $dst" }
         return [pscustomobject]@{
             Success = $true
             Message = "Installed to $dst"
@@ -549,6 +550,17 @@ function Copy-SetupAntigravityPlugin {
             Output  = $errMsg
         }
     }
+}
+
+function Copy-SetupAntigravityPlugin {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$PackageRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$TargetDir,
+        [scriptblock]$LogCallback
+    )
+    return (Copy-SetupPackageDirectory -PackageRoot $PackageRoot -TargetDir $TargetDir -Label 'Antigravity plugin' -LogCallback $LogCallback)
 }
 
 function ConvertTo-SetupSemVer {
@@ -936,9 +948,17 @@ function Install-SetupPluginForAgent {
         [ValidateSet('github', 'local')]
         [string]$SourceMode = 'github',
         [string]$AntigravityTargetDir,
+        [string]$ClaudeExe,
+        [string]$ClaudePluginsFile,
+        [string]$DshLocalPackageDir,
+        [string]$DshInstallDir,
+        [string]$DshProfileDir,
+        [switch]$ForceDsh,
         [scriptblock]$LogCallback
     )
     $resolvedRoot = (Resolve-Path -LiteralPath $PackageRoot).Path
+    $pkgInfo = Get-SetupPackageInfo -PackageRoot $resolvedRoot
+    $targetVersion = $pkgInfo.Version
     $sourceArg = if ($SourceMode -eq 'local') { $resolvedRoot } else { $script:SetupGitHubSlug }
 
     switch ($AgentId) {
@@ -955,25 +975,72 @@ function Install-SetupPluginForAgent {
             }
         }
         'claude' {
-            $cmd = Get-Command claude -ErrorAction SilentlyContinue
-            if (-not $cmd) {
+            $claudeBin = $ClaudeExe
+            if (-not $claudeBin) {
+                $cmd = Get-Command claude -ErrorAction SilentlyContinue
+                if ($cmd) { $claudeBin = $cmd.Source }
+            }
+            if (-not $claudeBin) {
                 return [pscustomobject]@{ Success = $false; Message = 'claude CLI not found'; NextStepKey = 'claude'; Output = '' }
             }
-            $r1 = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'marketplace', 'add', $sourceArg) -LogCallback $LogCallback
-            if ($r1.ExitCode -ne 0) {
-                $rUpd = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'marketplace', 'update', $script:SetupPackageName) -LogCallback $LogCallback
-                if ($rUpd.ExitCode -ne 0) {
-                    return [pscustomobject]@{ Success = $false; Message = $r1.Output; NextStepKey = 'claude'; Output = $r1.Output }
+            if (-not $ClaudePluginsFile) {
+                $ClaudePluginsFile = Join-Path $env:USERPROFILE '.claude\plugins\installed_plugins.json'
+            }
+            $beforeClaude = Get-SetupClaudePluginInfo -ClaudePluginsFile $ClaudePluginsFile
+            $pluginSpec = "$($script:SetupPackageName)@$($script:SetupPackageName)"
+
+            if ($beforeClaude.Installed) {
+                $r1 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'marketplace', 'update', $script:SetupPackageName) -LogCallback $LogCallback
+                if ($r1.ExitCode -ne 0) {
+                    $rAdd = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'marketplace', 'add', $sourceArg) -LogCallback $LogCallback
+                    if ($rAdd.ExitCode -ne 0) {
+                        return [pscustomobject]@{ Success = $false; Message = $r1.Output; NextStepKey = 'claude'; Output = $r1.Output }
+                    }
+                }
+                $r2 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'update', $pluginSpec) -LogCallback $LogCallback
+                if ($r2.ExitCode -ne 0) {
+                    $r2 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'install', $pluginSpec) -LogCallback $LogCallback
+                }
+            } else {
+                $r1 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'marketplace', 'add', $sourceArg) -LogCallback $LogCallback
+                if ($r1.ExitCode -ne 0) {
+                    $rUpd = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'marketplace', 'update', $script:SetupPackageName) -LogCallback $LogCallback
+                    if ($rUpd.ExitCode -ne 0) {
+                        return [pscustomobject]@{ Success = $false; Message = $r1.Output; NextStepKey = 'claude'; Output = $r1.Output }
+                    }
+                }
+                $r2 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'install', $pluginSpec) -LogCallback $LogCallback
+                if ($r2.ExitCode -ne 0 -or $r2.Output -match 'already installed|plugin update') {
+                    $r2 = Invoke-SetupProcess -FilePath $claudeBin -Arguments @('plugin', 'update', $pluginSpec) -LogCallback $LogCallback
                 }
             }
-            $pluginSpec = "$($script:SetupPackageName)@$($script:SetupPackageName)"
-            $r2 = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'install', $pluginSpec) -LogCallback $LogCallback
+
             if ($r2.ExitCode -ne 0) {
-                $r2 = Invoke-SetupProcess -FilePath $cmd.Source -Arguments @('plugin', 'update', $pluginSpec) -LogCallback $LogCallback
+                return [pscustomobject]@{
+                    Success     = $false
+                    Message     = $r2.Output
+                    NextStepKey = 'claude'
+                    Output      = $r2.Output
+                }
             }
+
+            $afterClaude = Get-SetupClaudePluginInfo -ClaudePluginsFile $ClaudePluginsFile
+            if ($afterClaude.Installed -and $afterClaude.Version -and $targetVersion) {
+                $cmp = Compare-SetupVersion -VersionA $afterClaude.Version -VersionB $targetVersion
+                if ($null -ne $cmp -and $cmp -lt 0) {
+                    $staleMsg = "Claude Code plugin remained at v$($afterClaude.Version) (expected v$targetVersion). Run: claude plugin update $pluginSpec"
+                    return [pscustomobject]@{
+                        Success     = $false
+                        Message     = $staleMsg
+                        NextStepKey = 'claude'
+                        Output      = $r2.Output
+                    }
+                }
+            }
+
             return [pscustomobject]@{
-                Success     = ($r2.ExitCode -eq 0)
-                Message     = if ($r2.ExitCode -eq 0) { 'Claude Code plugin installed.' } else { $r2.Output }
+                Success     = $true
+                Message     = if ($beforeClaude.Installed) { "Claude Code plugin updated to v$targetVersion." } else { 'Claude Code plugin installed.' }
                 NextStepKey = 'claude'
                 Output      = $r2.Output
             }
@@ -995,20 +1062,61 @@ function Install-SetupPluginForAgent {
             }
         }
         'dsh' {
-            $running = @(Get-Process -Name 'DeepSeek Harness' -ErrorAction SilentlyContinue)
-            if ($running.Count -gt 0) {
+            if (-not $ForceDsh) {
+                $running = @(Get-Process -Name 'DeepSeek Harness' -ErrorAction SilentlyContinue)
+                if ($running.Count -gt 0) {
+                    return [pscustomobject]@{
+                        Success     = $false
+                        Message     = 'DeepSeek Harness is currently running. Please close it (including the system tray) and retry.'
+                        NextStepKey = 'dsh'
+                        Output      = ''
+                    }
+                }
+            }
+            if (-not $DshLocalPackageDir) {
+                $DshLocalPackageDir = Join-Path $env:USERPROFILE ".dsh\local-packages\$($script:SetupPackageName)"
+            }
+            $stageRes = Copy-SetupPackageDirectory -PackageRoot $resolvedRoot -TargetDir $DshLocalPackageDir -Label 'DSH local package' -LogCallback $LogCallback
+            if (-not $stageRes.Success) {
                 return [pscustomobject]@{
                     Success     = $false
-                    Message     = 'DeepSeek Harness is currently running. Please close it (including the system tray) and retry.'
+                    Message     = $stageRes.Message
                     NextStepKey = 'dsh'
-                    Output      = ''
+                    Output      = $stageRes.Output
                 }
             }
             $scriptPath = Join-Path $resolvedRoot 'installer\install.ps1'
-            $res = Invoke-SetupProcess -FilePath 'powershell.exe' -Arguments @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptPath) -LogCallback $LogCallback
+            $psArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptPath, '-SourcePath', $DshLocalPackageDir)
+            if ($DshInstallDir) { $psArgs += @('-InstallDir', $DshInstallDir) }
+            if ($ForceDsh) { $psArgs += '-Force' }
+            $res = Invoke-SetupProcess -FilePath 'powershell.exe' -Arguments $psArgs -LogCallback $LogCallback
+            if ($res.ExitCode -ne 0) {
+                return [pscustomobject]@{
+                    Success     = $false
+                    Message     = $res.Output
+                    NextStepKey = 'dsh'
+                    Output      = $res.Output
+                }
+            }
+            $profileCheckDir = if ($DshProfileDir) { $DshProfileDir } else { Join-Path $env:USERPROFILE '.dsh\profiles\desktop' }
+            $modPkg = Join-Path $profileCheckDir "node_modules\$($script:SetupPackageName)\package.json"
+            if (Test-SetupPath -LiteralPath $modPkg -PathType Leaf) {
+                try {
+                    $diskVer = [string](Get-Content -LiteralPath $modPkg -Raw -Encoding UTF8 | ConvertFrom-Json).version
+                    $cmp = Compare-SetupVersion -VersionA $diskVer -VersionB $targetVersion
+                    if ($null -ne $cmp -and $cmp -lt 0) {
+                        return [pscustomobject]@{
+                            Success     = $false
+                            Message     = "DeepSeek Harness plugin remained at v$diskVer (expected v$targetVersion)."
+                            NextStepKey = 'dsh'
+                            Output      = $res.Output
+                        }
+                    }
+                } catch { }
+            }
             return [pscustomobject]@{
-                Success     = ($res.ExitCode -eq 0)
-                Message     = if ($res.ExitCode -eq 0) { 'DeepSeek Harness plugin installed.' } else { $res.Output }
+                Success     = $true
+                Message     = "DeepSeek Harness plugin installed (v$targetVersion)."
                 NextStepKey = 'dsh'
                 Output      = $res.Output
             }

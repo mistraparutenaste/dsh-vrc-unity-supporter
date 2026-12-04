@@ -28,11 +28,13 @@
 param(
     [string]$Profile = 'desktop',
     [string]$Version,
+    [string]$SourcePath,
     [string]$InstallDir,
     [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { }
 $PackageName = 'dsh-vrc-unity-supporter'
 $script:LogPath = Join-Path $env:TEMP ("dsh-vrc-unity-install-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + ".log")
 
@@ -86,7 +88,8 @@ function Invoke-Dsh([string]$DshCmd, [string[]]$DshArguments, [string]$OutFile, 
         -RedirectStandardOutput $OutFile -RedirectStandardError $ErrFile
     $stdout = if (Test-Path $OutFile) { Get-Content $OutFile -Raw -Encoding UTF8 } else { '' }
     $stderr = if (Test-Path $ErrFile) { Get-Content $ErrFile -Raw -Encoding UTF8 } else { '' }
-    return [pscustomobject]@{ Code = $proc.ExitCode; Output = (($stdout + $stderr).Trim()) }
+    $combined = "$stdout$stderr"
+    return [pscustomobject]@{ Code = $proc.ExitCode; Output = $combined.Trim() }
 }
 
 function Read-ProfileManifest([string]$Path) {
@@ -120,7 +123,22 @@ if ($running.Count -gt 0) { Say '  起動中ですが -Force が指定された�
 else { Say '  起動していません。' 'DarkGray' }
 
 $profileRoot = Join-Path (Join-Path $env:USERPROFILE '.dsh') "profiles\$Profile"
-$spec = if ($Version) { "$PackageName@$Version" } else { $PackageName }
+$expectedVersion = $Version
+if ($SourcePath) {
+    if (-not (Test-Path -LiteralPath $SourcePath -PathType Container)) {
+        Fail "指定されたソースフォルダが見つかりません: $SourcePath" '正しいフォルダパスを指定して再実行してください' 3
+    }
+    $resolvedSource = (Resolve-Path -LiteralPath $SourcePath).Path
+    $srcPkg = Join-Path $resolvedSource 'package.json'
+    if (Test-Path -LiteralPath $srcPkg -PathType Leaf) {
+        try { $expectedVersion = [string](Get-Content -LiteralPath $srcPkg -Raw -Encoding UTF8 | ConvertFrom-Json).version } catch { }
+    }
+    $spec = 'file:' + ($resolvedSource -replace '\\', '/')
+} elseif ($Version) {
+    $spec = "$PackageName@$Version"
+} else {
+    $spec = "$PackageName@latest"
+}
 Say "[3/5] プロファイル '$Profile' に $spec をインストールしています..."
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -157,7 +175,19 @@ $onDisk = Test-Path $modulesPath
 $bundles = @($manifest.Json.dsh.profile.bundles)
 $selected = $bundles -contains $PackageName
 $diskVersion = ''
-if ($onDisk) { $diskVersion = (Get-Content $modulesPath -Raw -Encoding UTF8 | ConvertFrom-Json).version }
+if ($onDisk) { $diskVersion = [string](Get-Content $modulesPath -Raw -Encoding UTF8 | ConvertFrom-Json).version }
+
+if ($SourcePath -and $expectedVersion -and $diskVersion -ne $expectedVersion) {
+    Say "  バージョンが一致しないため再適用します（検出: $diskVersion / 期待: $expectedVersion）..." 'Yellow'
+    $retry = Invoke-Dsh $dshCmd @('plugin', '--profile', $Profile, 'add', '--force', $spec) (Join-Path $tmp 'out-retry.txt') (Join-Path $tmp 'err-retry.txt')
+    foreach ($line in ($retry.Output -split "`n")) { if ($line.Trim()) { Say ("  " + $line.TrimEnd()) 'DarkGray' } }
+    $manifest = Read-ProfileManifest $manifestPath
+    $declared = @($manifest.Json.dependencies.PSObject.Properties.Name) -contains $PackageName
+    $onDisk = Test-Path $modulesPath
+    $bundles = @($manifest.Json.dsh.profile.bundles)
+    $selected = $bundles -contains $PackageName
+    $diskVersion = if ($onDisk) { [string](Get-Content $modulesPath -Raw -Encoding UTF8 | ConvertFrom-Json).version } else { '' }
+}
 
 Say ("  dependencies : " + $(if ($declared) { 'OK' } else { 'NG' }))
 Say ("  node_modules : " + $(if ($onDisk) { "OK ($diskVersion)" } else { 'NG' }))
@@ -166,6 +196,12 @@ if ($manifest.HasBom) { Say '  警告: package.json に BOM が付いていま�
 
 if (-not $declared -or -not $onDisk) {
     Fail 'インストール後の検証に通りませんでした。' 'ログを添えて報告してください' 4
+}
+if ($SourcePath -and $expectedVersion -and $diskVersion -ne $expectedVersion) {
+    if ($backup -and (Test-Path $backup)) {
+        Copy-Item $backup (Join-Path $profileRoot 'package.json') -Force
+    }
+    Fail "インストール後のバージョンが一致しません（検出: $diskVersion / 期待: $expectedVersion）。" 'DeepSeek Harness を終了した状態で再実行するか、一度アンインストールしてから再導入してください' 4
 }
 if (-not $selected) {
     Fail 'バンドルが有効化されていません。' 'DSH の Plugins 画面で VRChat Avatar を有効にしてください' 4

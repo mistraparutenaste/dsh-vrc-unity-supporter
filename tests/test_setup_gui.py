@@ -537,6 +537,199 @@ class SetupGuiTests(unittest.TestCase):
             )
             self.assertEqual(smoke.returncode, 0, smoke.stdout + smoke.stderr)
 
+    def test_claude_update_runs_plugin_update_when_already_installed(self):
+        pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        target_ver = pkg["version"]
+        with tempfile.TemporaryDirectory(prefix="dsh_claude_upd_") as tmp:
+            base = Path(tmp)
+            plugins_json = base / "installed_plugins.json"
+            plugins_json.write_text(
+                json.dumps({
+                    "version": 2,
+                    "plugins": {
+                        "dsh-vrc-unity-supporter@dsh-vrc-unity-supporter": [
+                            {"version": "0.9.2", "installPath": str(base / "cache")}
+                        ]
+                    },
+                }),
+                encoding="utf-8",
+            )
+            calls_log = base / "claude_calls.txt"
+            update_helper = base / "update_claude.ps1"
+            update_helper.write_text(
+                f"Set-Content -LiteralPath '{plugins_json}' -Encoding UTF8 -Value '"
+                + json.dumps({
+                    "version": 2,
+                    "plugins": {
+                        "dsh-vrc-unity-supporter@dsh-vrc-unity-supporter": [
+                            {"version": target_ver}
+                        ]
+                    },
+                })
+                + "'\n",
+                encoding="utf-8",
+            )
+            fake_claude = base / "claude.cmd"
+            fake_claude.write_text(
+                "@echo off\r\n"
+                f"echo %*>>\"{calls_log}\"\r\n"
+                "if \"%1 %2 %3\"==\"plugin marketplace add\" (\r\n"
+                "  echo Cannot add marketplace: already exists\r\n"
+                "  exit /b 1\r\n"
+                ")\r\n"
+                "if \"%1 %2 %3\"==\"plugin marketplace update\" (\r\n"
+                "  echo Successfully updated marketplace\r\n"
+                "  exit /b 0\r\n"
+                ")\r\n"
+                "if \"%1 %2\"==\"plugin install\" (\r\n"
+                f"  echo Plugin is already installed - the marketplace now offers {target_ver} installed 0.9.2; run claude plugin update\r\n"
+                "  exit /b 0\r\n"
+                ")\r\n"
+                "if \"%1 %2\"==\"plugin update\" (\r\n"
+                f"  powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{update_helper}\"\r\n"
+                "  echo Successfully updated plugin\r\n"
+                "  exit /b 0\r\n"
+                ")\r\n"
+                "exit /b 0\r\n",
+                encoding="ascii",
+            )
+
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"$r = Install-SetupPluginForAgent -AgentId 'claude' -PackageRoot '{ROOT}' -SourceMode 'github' -ClaudeExe '{fake_claude}' -ClaudePluginsFile '{plugins_json}'\n"
+                f"$after = Get-SetupClaudePluginInfo -ClaudePluginsFile '{plugins_json}'\n"
+                "@{ result = $r; after = $after } | ConvertTo-Json -Depth 5 -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            self.assertTrue(data["result"]["Success"], data)
+            self.assertEqual(data["after"]["Version"], target_ver)
+            calls_text = calls_log.read_text(encoding="utf-8")
+            self.assertIn("plugin update dsh-vrc-unity-supporter@dsh-vrc-unity-supporter", calls_text)
+
+    def test_claude_update_reports_failure_if_version_remains_outdated(self):
+        with tempfile.TemporaryDirectory(prefix="dsh_claude_stale_") as tmp:
+            base = Path(tmp)
+            plugins_json = base / "installed_plugins.json"
+            plugins_json.write_text(
+                json.dumps({
+                    "version": 2,
+                    "plugins": {
+                        "dsh-vrc-unity-supporter@dsh-vrc-unity-supporter": [
+                            {"version": "0.9.2"}
+                        ]
+                    },
+                }),
+                encoding="utf-8",
+            )
+            fake_claude = base / "claude.cmd"
+            fake_claude.write_text(
+                "@echo off\r\n"
+                "echo no-op\r\n"
+                "exit /b 0\r\n",
+                encoding="ascii",
+            )
+            res = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"Install-SetupPluginForAgent -AgentId 'claude' -PackageRoot '{ROOT}' -SourceMode 'github' -ClaudeExe '{fake_claude}' -ClaudePluginsFile '{plugins_json}' | ConvertTo-Json -Compress\n"
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            data = json.loads(res.stdout)
+            self.assertFalse(data["Success"], f"must fail when version stayed outdated: {data}")
+
+    def test_install_ps1_uses_latest_for_npm_and_updates_from_local_source_path(self):
+        pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        target_ver = pkg["version"]
+        with tempfile.TemporaryDirectory(prefix="dsh_install_ps1_") as tmp:
+            base = Path(tmp)
+            fake_home = base / "home"
+            profile_dir = fake_home / ".dsh" / "profiles" / "desktop"
+            mod_dir = profile_dir / "node_modules" / "dsh-vrc-unity-supporter"
+            mod_dir.mkdir(parents=True)
+            (profile_dir / "package.json").write_text(
+                json.dumps({
+                    "name": "dsh-profile-desktop",
+                    "dependencies": {"dsh-vrc-unity-supporter": "link:C:/old/path"},
+                    "dsh": {"profile": {"bundles": ["dsh-vrc-unity-supporter"]}},
+                }),
+                encoding="utf-8",
+            )
+            (mod_dir / "package.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.17.0"}),
+                encoding="utf-8",
+            )
+
+            dsh_dir = base / "dsh_app"
+            dsh_bin = dsh_dir / "resources" / "runtime" / "cli" / "bin"
+            dsh_bin.mkdir(parents=True)
+            (dsh_dir / "version").write_text("44.7.0\n", encoding="utf-8")
+            calls_log = base / "dsh_calls.txt"
+            dsh_helper = base / "update_dsh.ps1"
+            dsh_helper.write_text(
+                f"$p = '{profile_dir}\\package.json'\n"
+                f"$m = '{mod_dir}\\package.json'\n"
+                "$j = Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json\n"
+                f"$j.dependencies.'dsh-vrc-unity-supporter' = '{target_ver}'\n"
+                "[System.IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 6), [System.Text.UTF8Encoding]::new($false))\n"
+                "[System.IO.File]::WriteAllText($m, '"
+                + json.dumps({"name": "dsh-vrc-unity-supporter", "version": target_ver})
+                + "', [System.Text.UTF8Encoding]::new($false))\n",
+                encoding="utf-8",
+            )
+            dsh_cmd = dsh_bin / "dsh.cmd"
+            dsh_cmd.write_text(
+                "@echo off\r\n"
+                f"echo %*>>\"{calls_log}\"\r\n"
+                f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{dsh_helper}\"\r\n"
+                "exit /b 0\r\n",
+                encoding="ascii",
+            )
+
+            # 1. Default npm invocation must specify @latest
+            res_npm = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(INSTALLER / "install.ps1"),
+                    "-InstallDir",
+                    str(dsh_dir),
+                    "-Force",
+                ],
+                cwd=ROOT,
+                env={**__import__("os").environ, "USERPROFILE": str(fake_home)},
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            self.assertEqual(res_npm.returncode, 0, res_npm.stdout + res_npm.stderr)
+            calls_1 = calls_log.read_text(encoding="utf-8")
+            self.assertIn("add dsh-vrc-unity-supporter@latest", calls_1)
+
+            # 2. Local -SourcePath invocation passes file: spec and stages via setup-core
+            calls_log.unlink()
+            (mod_dir / "package.json").write_text(
+                json.dumps({"name": "dsh-vrc-unity-supporter", "version": "0.17.0"}),
+                encoding="utf-8",
+            )
+            local_stage = fake_home / ".dsh" / "local-packages" / "dsh-vrc-unity-supporter"
+            res_local = run_ps(
+                f". '{INSTALLER / 'setup-core.ps1'}'\n"
+                f"Install-SetupPluginForAgent -AgentId 'dsh' -PackageRoot '{ROOT}' -DshLocalPackageDir '{local_stage}' -DshInstallDir '{dsh_dir}' -DshProfileDir '{profile_dir}' -ForceDsh | ConvertTo-Json -Compress\n",
+                env_extra={"USERPROFILE": str(fake_home)},
+            )
+            self.assertEqual(res_local.returncode, 0, res_local.stdout + res_local.stderr)
+            data_local = json.loads(res_local.stdout)
+            self.assertTrue(data_local["Success"], data_local)
+            self.assertTrue((local_stage / "package.json").is_file())
+            self.assertFalse((local_stage / ".git").exists())
+            calls_2 = calls_log.read_text(encoding="utf-8")
+            self.assertIn("file:", calls_2)
+            self.assertIn("local-packages/dsh-vrc-unity-supporter", calls_2)
+
 
 if __name__ == "__main__":
     unittest.main()
