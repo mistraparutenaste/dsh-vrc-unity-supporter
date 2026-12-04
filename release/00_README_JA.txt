@@ -46,24 +46,28 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
 ■ 導入方法
 --------------------------------------------------------------------
 
-いちばん簡単なのは、同梱のセットアップ GUI（setup.cmd）を使う方法です。
-展開したフォルダにある setup.cmd をダブルクリックすると、日本語／英語の
+いちばん簡単なのは、同梱のセットアップ GUI（Installer.bat）を使う方法です。
+展開したフォルダにある Installer.bat をダブルクリックすると、日本語／英語の
 スライド式ウィザードが開き、次の準備を順番に進められます。
   1. パソコンの必須ツール確認（Git / Python / Blender 等はボタンから自動導入）
   2. お使いの AI アプリ（Claude Code / Codex / Antigravity / DSH）への導入・更新・削除
   3. 改変したい Unity プロジェクトの事前チェック（読み取り専用）
   4. 最初にチャットへ送るプロンプトのコピー
 
-または、README.md の「AI エージェントに任せる（おすすめ）」の文章を、
+すでに古いバージョンが入っている場合は、Installer.bat を起動すると自動で
+バージョンアップ画面が開きます。
+
+または、Script\README.md の「AI エージェントに任せる」の文章を、
 使っているアプリのチャットに貼り付けて導入を任せることもできます。
 
 自分で入れる場合は、使っているアプリに合わせて次のどれかを行います。
-以下の <フォルダ> は、この README があるフォルダのフルパスに置き換えます
-（フォルダを Shift + 右クリック →「パスのコピー」で取得できます）。
+以下の <Scriptフォルダ> は、このファイルと同じ場所にある Script フォルダの
+フルパスに置き換えます（Script フォルダを Shift + 右クリック →「パスのコピー」
+で取得できます）。
 
 [DeepSeek Harness]
   1. DeepSeek Harness を終了します（タスクトレイからも）。
-  2. このフォルダの install.cmd をダブルクリックします。
+  2. Script\install.cmd をダブルクリックします。
   3. 「完了しました」と出たら起動し、新しいセッションで
      プリセット「VRChat Avatar」を選びます。
   ※ install.cmd はインターネット（npm）から公開版を取得します。
@@ -72,19 +76,19 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
 [Claude Code]
   PowerShell で次の 2 つを順に実行し、新しいセッションを始めます。
 
-    claude plugin marketplace add "<フォルダ>"
+    claude plugin marketplace add "<Scriptフォルダ>"
     claude plugin install dsh-vrc-unity-supporter@dsh-vrc-unity-supporter
 
 [Codex]
   PowerShell で次を実行し、Codex のアプリを開き直して、
   Plugins から「VRChat Avatar (Unity)」をインストールします。
 
-    codex plugin marketplace add "<フォルダ>"
+    codex plugin marketplace add "<Scriptフォルダ>"
 
   ※ Codex 版は、モデル sol6.1・エフォート「中」で動作を確認しています。
 
 [Antigravity]
-  展開した dsh-vrc-unity-supporter フォルダごと、次の場所へコピーします。
+  中の Script フォルダの中身ごと、次の場所へコピーします。
 
     %USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter
 
@@ -93,7 +97,7 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
 
   ※ Antigravity 版は、モデル Hydrogen・エフォート「default」で動作を確認しています。
 
-自動で新しい版を受け取りたい場合は、<フォルダ> の代わりに
+自動で新しい版を受け取りたい場合は、<Scriptフォルダ> の代わりに
   mistraparutenaste/vrc-avatar-ai-supporter
 を指定すると、GitHub から入れられます。
 
@@ -101,8 +105,13 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
 ■ 新しい版に更新する
 --------------------------------------------------------------------
 
-  1. 新しい ZIP を展開し、中の dsh-vrc-unity-supporter フォルダで、
-     前に置いたフォルダを丸ごと置き換えます（場所は変えないでください）。
+いちばん簡単なのは、新しい ZIP を展開して Installer.bat をダブルクリックする方法です。
+古いバージョンを自動検出し、バージョンアップ画面からそのまま更新できます。
+
+手動で更新する場合は、次の手順で行います。
+
+  1. 新しい ZIP を展開し、中の Script フォルダで、
+     前に置いたプラグインフォルダを丸ごと置き換えます（場所は変えないでください）。
   2. 使っているアプリに合わせて、PowerShell で次を実行します。
 
   [Claude Code]
@@ -114,7 +123,7 @@ AI エージェント（DeepSeek Harness / Claude Code / Codex / Antigravity）�
     Plugins で dsh-vrc-unity-supporter を更新します。
   [Antigravity]
     %USERPROFILE%\.gemini\config\plugins\dsh-vrc-unity-supporter を
-    新しいフォルダで丸ごと置き換えます。
+    新しい Script フォルダの中身で丸ごと置き換えます。
 
   3. 新しいセッション（Codex では新しいスレッド）を始めます。
 

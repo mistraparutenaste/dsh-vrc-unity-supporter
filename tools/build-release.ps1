@@ -4,12 +4,10 @@
 
 .DESCRIPTION
   Copies the files a user needs (the plugin for DSH, Claude Code, Codex and Antigravity,
-  its docs, the setup GUI and the DSH installer) into one folder named
-  dsh-vrc-unity-supporter, adds 00_README_JA.txt from release/ with the version filled in,
-  and zips it as dist/release/dsh-vrc-unity-supporter-<version>.zip.
-
-  The folder name carries no version, so a user who replaces the folder in place keeps
-  the same marketplace path in Claude Code and Codex.
+  its docs, the setup GUI and the DSH installer) into a Script/ folder inside the ZIP root,
+  places an Installer.bat launcher and りーどみー.txt (from release/00_README_JA.txt with the
+  version filled in) at the ZIP root, and zips them as
+  dist/release/dsh-vrc-unity-supporter-<version>.zip.
 
   Refuses to build when the shipped files have uncommitted changes, so the ZIP matches a
   commit. Pass -AllowDirty to build a preview from the working tree.
@@ -71,27 +69,35 @@ $files = @(Invoke-Git (@('ls-files', '-co', '--exclude-standard', '--') + $inclu
         ($exclude -notcontains $f) -and -not (@($excludePrefixes | Where-Object { $f.StartsWith($_) }).Count -gt 0)
     } | Sort-Object -Unique
 $stage = Join-Path $env:TEMP ("dsh-release-" + [guid]::NewGuid().ToString('N'))
-$top = Join-Path $stage $name
+$scriptRoot = Join-Path $stage 'Script'
 try {
     foreach ($rel in $files) {
         $source = Join-Path $root $rel
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { continue }  # deleted in the working tree
-        $target = Join-Path $top $rel
+        $target = Join-Path $scriptRoot $rel
         $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target)
         Copy-Item -LiteralPath $source -Destination $target
     }
 
-    # 4. The README for ZIP package users: version filled in, CRLF and a BOM so Notepad shows it right.
+    # 4. Top-level Installer.bat (ASCII-only, CRLF) launching Script\installer\setup-gui.ps1.
+    $launcher = @(
+        '@echo off'
+        'rem Launch the VRChat Avatar (Unity) graphical setup wizard.'
+        'start "" powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "%~dp0Script\installer\setup-gui.ps1" %*'
+    ) -join "`r`n"
+    [IO.File]::WriteAllText((Join-Path $stage 'Installer.bat'), ($launcher + "`r`n"), [System.Text.Encoding]::ASCII)
+
+    # 5. The README for ZIP package users: version filled in, CRLF and a BOM so Notepad shows it right.
     $readme = Get-Content (Join-Path $root 'release\00_README_JA.txt') -Raw -Encoding UTF8
     $readme = ($readme -replace '\{\{VERSION\}\}', $version) -replace "\r?\n", "`r`n"
-    [IO.File]::WriteAllText((Join-Path $top '00_README_JA.txt'), $readme, (New-Object Text.UTF8Encoding $true))
+    [IO.File]::WriteAllText((Join-Path $stage 'りーどみー.txt'), $readme, (New-Object Text.UTF8Encoding $true))
 
-    # 5. Zip with forward-slash entry names (Windows and other unzip tools both read them).
+    # 6. Zip with UTF-8 entry names and forward slashes (Windows and other unzip tools both read them).
     $null = New-Item -ItemType Directory -Force -Path $OutDir
     $zipPath = Join-Path $OutDir "$name-$version.zip"
     if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-    $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+    $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create, [System.Text.Encoding]::UTF8)
     try {
         foreach ($file in Get-ChildItem -LiteralPath $stage -Recurse -File -Force) {
             $entry = $file.FullName.Substring($stage.Length + 1).Replace('\', '/')
@@ -106,5 +112,5 @@ try {
 $hash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $size = [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1KB)
 if ($dirty.Count -gt 0) { Write-Host 'build-release: PREVIEW built from uncommitted changes' -ForegroundColor Yellow }
-Write-Host "build-release: $zipPath ($size KB, $($files.Count + 1) files)" -ForegroundColor Green
+Write-Host "build-release: $zipPath ($size KB, $($files.Count + 2) files)" -ForegroundColor Green
 Write-Host "sha256: $hash"

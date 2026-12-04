@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -462,6 +463,79 @@ class SetupGuiTests(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
         data = json.loads(res.stdout)
         self.assertEqual(data["missing"], [], f"missing upgrade controls: {data['missing']}")
+
+    def test_build_release_zip_has_expected_top_level_layout_and_valid_launcher(self):
+        pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+        version = pkg["version"]
+        with tempfile.TemporaryDirectory(prefix="dsh_release_zip_") as tmp:
+            out_dir = Path(tmp) / "out"
+            res = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(ROOT / "tools" / "build-release.ps1"),
+                    "-OutDir",
+                    str(out_dir),
+                    "-AllowDirty",
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+            zip_path = out_dir / f"dsh-vrc-unity-supporter-{version}.zip"
+            self.assertTrue(zip_path.is_file(), f"missing built zip: {zip_path}")
+
+            with zipfile.ZipFile(zip_path, "r") as zf:
+                names = zf.namelist()
+                top_levels = {n.split("/")[0] for n in names}
+                self.assertEqual(top_levels, {"Script", "Installer.bat", "りーどみー.txt"})
+
+                bat_bytes = zf.read("Installer.bat")
+                self.assertTrue(all(b <= 0x7F for b in bat_bytes), "Installer.bat must be ASCII-only")
+                bat_text = bat_bytes.decode("ascii")
+                self.assertIn(r"Script\installer\setup-gui.ps1", bat_text)
+
+                readme_bytes = zf.read("りーどみー.txt")
+                self.assertTrue(readme_bytes.startswith(b"\xef\xbb\xbf"), "りーどみー.txt must have UTF-8 BOM")
+                readme_text = readme_bytes.decode("utf-8-sig")
+                self.assertIn(version, readme_text)
+                self.assertIn("Installer.bat", readme_text)
+                self.assertNotIn("{{VERSION}}", readme_text)
+
+                self.assertIn("Script/package.json", names)
+                self.assertIn("Script/installer/setup-gui.ps1", names)
+                self.assertIn("Script/.antigravity-plugin/plugin.json", names)
+                self.assertFalse(any("docs/superpowers/" in n for n in names))
+
+                extract_dir = Path(tmp) / "extracted"
+                zf.extractall(extract_dir)
+
+            gui_script = extract_dir / "Script" / "installer" / "setup-gui.ps1"
+            smoke = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-STA",
+                    "-File",
+                    str(gui_script),
+                    "-TestExitAfterLoad",
+                ],
+                cwd=extract_dir,
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            self.assertEqual(smoke.returncode, 0, smoke.stdout + smoke.stderr)
 
 
 if __name__ == "__main__":

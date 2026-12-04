@@ -10,7 +10,7 @@ AI 代理默认用日语回答。用中文提问，它就会用中文回答。
 
 ### 使用图形化安装向导 GUI（推荐）
 
-从 [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) 下载最新版的 ZIP 压缩包（`dsh-vrc-unity-supporter-*.zip`），解压后双击文件夹根目录下的 **`setup.cmd`**。打开支持日语 / 英语的向导界面后，可按步骤完成环境检查（支持通过 `winget` 一键安装常用工具）、将插件安装或添加到 4 款 AI 应用、对 Unity 项目进行只读预检以及复制首条提示词。
+从 [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) 下载最新版的 ZIP 压缩包（`dsh-vrc-unity-supporter-*.zip`），解压后双击文件夹根目录下的 **`Installer.bat`**。打开支持日语 / 英语的向导界面后，可按步骤完成环境检查（支持通过 `winget` 一键安装常用工具）、将插件安装或添加到 4 款 AI 应用、对 Unity 项目进行只读预检以及复制首条提示词（若已安装旧版本，会自动打开升级界面）。
 
 *提示：解压前可右键点击下载的 ZIP → 属性 → 勾选「解除锁定」→ 确定。*
 

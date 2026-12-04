@@ -10,7 +10,7 @@ The agent answers in Japanese unless you write to it in another language. Write 
 
 ### Use the Setup GUI (recommended)
 
-Download the latest release ZIP (`dsh-vrc-unity-supporter-*.zip`) from [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest), extract it, and double-click **`setup.cmd`**. The guided setup wizard (Japanese / English) walks you through checking PC prerequisites (with one-click `winget` installation for supported tools), setting up the plugin for your AI apps, running a read-only Unity project check, and copying your first starter prompt.
+Download the latest release ZIP (`dsh-vrc-unity-supporter-*.zip`) from [GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest), extract it, and double-click **`Installer.bat`**. The guided setup wizard (Japanese / English) walks you through checking PC prerequisites (with one-click `winget` installation for supported tools), setting up the plugin for your AI apps, running a read-only Unity project check, and copying your first starter prompt (if an older version is already installed, an upgrade screen opens automatically).
 
 *Tip: Before extracting, right-click the downloaded ZIP → Properties → check **Unblock** → OK.*
 

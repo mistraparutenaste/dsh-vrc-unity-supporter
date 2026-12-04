@@ -10,7 +10,7 @@ AI 에이전트는 기본적으로 일본어로 답합니다. 한국어로 요�
 
 ### 셋업 GUI 사용하기(추천)
 
-[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest)에서 최신 ZIP(`dsh-vrc-unity-supporter-*.zip`)을 내려받아 압축을 푼 뒤, 폴더 최상단의 **`setup.cmd`**를 더블 클릭하세요. 일본어/영어 지원 마법사 화면에서 필수 도구 점검(`winget` 지원 도구는 원클릭 설치), 4개 AI 앱에 대한 플러그인 등록·업데이트·삭제, Unity 프로젝트 읽기 전용 사전 점검, 첫 프롬프트 복사까지 순서대로 진행할 수 있습니다.
+[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest)에서 최신 ZIP(`dsh-vrc-unity-supporter-*.zip`)을 내려받아 압축을 푼 뒤, 폴더 최상단의 **`Installer.bat`**를 더블 클릭하세요. 일본어/영어 지원 마법사 화면에서 필수 도구 점검(`winget` 지원 도구는 원클릭 설치), 4개 AI 앱에 대한 플러그인 등록·업데이트·삭제, Unity 프로젝트 읽기 전용 사전 점검, 첫 프롬프트 복사까지 순서대로 진행할 수 있습니다(구버전이 이미 설치된 경우 업그레이드 화면이 자동으로 열립니다).
 
 *팁: 압축을 풀기 전에 내려받은 ZIP을 우클릭 → 속성 → **차단 해제** 체크 → 확인을 누르면 원활하게 실행됩니다.*
 

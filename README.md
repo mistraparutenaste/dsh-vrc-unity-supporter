@@ -8,7 +8,7 @@
 
 ### セットアップ GUI を使う（おすすめ）
 
-[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) から最新版の ZIP（`dsh-vrc-unity-supporter-*.zip`）をダウンロードして展開し、フォルダ直下の **`setup.cmd`** をダブルクリックします。日本語／英語対応のセットアップウィザードが開き、画面の案内に沿って前提ツールのチェック（`winget` 対応ツールはワンクリック導入）、4 つの AI アプリへの導入・更新・削除、Unity プロジェクトの事前確認、最初のプロンプトコピーまで進められます。
+[GitHub Releases](https://github.com/mistraparutenaste/vrc-avatar-ai-supporter/releases/latest) から最新版の ZIP（`dsh-vrc-unity-supporter-*.zip`）をダウンロードして展開し、フォルダ直下の **`Installer.bat`** をダブルクリックします。日本語／英語対応のセットアップウィザードが開き、画面の案内に沿って前提ツールのチェック（`winget` 対応ツールはワンクリック導入）、4 つの AI アプリへの導入・更新・削除、Unity プロジェクトの事前確認、最初のプロンプトコピーまで進められます（古いバージョンが導入済みの場合は自動でバージョンアップ画面が開きます）。
 
 ※ ZIP を展開する前に、ダウンロードした ZIP を右クリック → プロパティ →「許可する」にチェック → OK を押しておくとスムーズです。
 
